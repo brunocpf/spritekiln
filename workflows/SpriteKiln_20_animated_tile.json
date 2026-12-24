@@ -3603,7 +3603,7 @@
   },
   "spritekiln": {
    "title": "Animated Seamless Tile (water, lava, grass…)",
-   "description": "RD animated tiles: a seamless pixel tile animated with Wan 2.2 while staying tileable in every frame."
+   "description": "A seamless pixel tile animated with Wan 2.2 while staying tileable in every frame."
   }
  },
  "version": 0.4

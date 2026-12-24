@@ -1,31 +1,63 @@
 # SpriteKiln
 
-**Free, local 2D game-art generation for ComfyUI**: pixel art and HD painted/cartoon art, sprites, rotations,
-animations, spritesheets, tiles and tilesets, swappable equipment layers, cutout-rig parts and normal maps for
-2D lighting. All of it runs on your own machine with open-weight models.
+**Make 2D game art on your own computer, free, with ComfyUI.** Sprites, rotations, animations, spritesheets,
+tilesets and normal maps, in pixel art or painted HD. Real 1-pixel-per-pixel PNGs with transparency, not blurry
+"pixel-style" pictures.
 
-SpriteKiln is a ComfyUI node pack (`ComfyUI-SpriteKiln`, 41 nodes), a suite of 30 ready-made workflows, a model
-downloader, a scripting CLI and an optional browser UI. Its feature set is modelled on hosted tools like Retro
-Diffusion and PixelLab. It is not affiliated with either.
+![A fox ranger in four recolours, and a moss golem and a forge lit by a moving light](docs/hero.gif)
 
-![Pixel art styles: 8-bit knight, HD-2D, 32-bit, GBA, painted scene](docs/pixel_styles.png)
-![8-direction rotation, sword-slash animation and a text-described "point to the sky" animation](docs/rotate_and_animate.png)
-![HD painted/cartoon mode: character, edit, parallax background](docs/hd_art.png)
-![HD 8-direction turnaround](docs/hd_turnaround.png)
-![Character split into aligned rig parts](docs/rig_parts.png)
-![Sprite normal maps lit by a moving light](docs/normal_maps.png)
+<sub>The three pictures came from Z-Image Turbo (without the pixel LoRA). SpriteKiln's nodes snapped them to a true
+128×128 grid and removed the backgrounds; the recolours and the moving light are workflows 21 and 28, which need no AI model.</sub>
 
-Developed and tested on an **Apple M5 Pro (48 GB unified memory), macOS, ComfyUI 0.41 on MPS**. Every workflow in
-this README has run end to end on that machine; timings are in section 5. The models also run on NVIDIA GPUs,
-but that setup is untested.
+It is a node pack plus 30 ready-made workflows, with an optional browser app on top. It covers much of what hosted
+tools like Retro Diffusion and PixelLab do, with open-weight models and no credits or subscription. It is not
+affiliated with either.
 
-### Quick start
+## Try it in five minutes, with nothing to download
+
+Four workflows use no AI model at all: fix fake pixel art (14), sheet to GIF / Aseprite JSON (15), recolour and
+upscale (21) and normal maps (28).
+
+1. Put the repository in ComfyUI's `custom_nodes` folder and restart ComfyUI (0.41 or newer):
+   ```bash
+   cd ComfyUI/custom_nodes
+   git clone https://github.com/brunocpf/spritekiln
+   ```
+   You can also paste that address into ComfyUI-Manager under *Install via Git URL*.
+2. In ComfyUI, open the template browser, choose **spritekiln** and pick 14, 15, 21 or 28. The example images are already in place.
+
+Or use the browser app. With ComfyUI running, from the `spritekiln` folder:
 ```bash
-git clone https://github.com/brunocpf/spritekiln && cd spritekiln
-./install.sh --models core anim     # node pack + workflows + examples + ~73 GB of models
-# restart ComfyUI → sidebar: Workflows → SpriteKiln
-python3 webui/serve.py              # optional browser UI on http://127.0.0.1:8189
+python3 webui/serve.py       # then open http://127.0.0.1:8189   (on Windows: python webui\serve.py)
 ```
+
+![The browser app: tools on the left, settings, and a sprite viewer with zoom, playback, next steps and history](docs/web_ui.png)
+
+It has pixel-exact zoom, an animation player, palette readout, one-click hand-over from one tool to the next, and a
+history of your runs. When a tool needs models it lists them and gives you the command.
+
+## Then add the AI workflows you want
+
+Download only what a workflow needs. This works on Windows, Linux and macOS, resumes if interrupted, and `--list`
+shows the sizes first:
+```bash
+python3 scripts/download_models.py --workflow 01          # text to sprite
+python3 scripts/download_models.py --workflow 04 05 06    # edit, change an area, rotate
+python3 scripts/download_models.py --workflow 10          # animate
+```
+The animation workflows and 07 also need the [ComfyUI-GGUF](https://github.com/city96/ComfyUI-GGUF) node pack.
+
+| | |
+|---|---|
+| ![Chibi adventurer, samurai and a house in a dark forest](docs/generated_sprites.png) | **Text to sprite (01).** 37 style presets from 8-bit to HD-2D, at the exact size and colour count you choose. |
+| ![A knight raises his arm and lowers it again](docs/described_animation.gif) | **Animate (10, 11).** Pick an action or write one. This was "moves his right arm up and points to the sky, then returns his arm". |
+| ![Painted hero, the same hero with a crown and cape, and a mushroom forest](docs/hd_art.png) | **HD art (22, 23, 26).** Painted characters, text edits ("add a crown and a purple cape") and parallax backgrounds. |
+
+**What to expect.** Everything here was developed and run end to end on one machine, an Apple M5 Pro with 48 GB.
+NVIDIA cards are expected to work but are untested, so please [report how it goes](https://github.com/brunocpf/spritekiln/issues).
+A sprite takes about 15 s there and an animation 8 to 10 minutes ([timings](#5-measured-performance-apple-m5-pro--48-gb)).
+Generated rotations and fast motions often need another seed or a few pixels fixed by hand: watch weapons, which can
+detach or switch sides.
 
 ---
 
@@ -68,7 +100,7 @@ grid at the exact art size, palette reduction or palette lock, cleanup and optio
 1-pixel-per-pixel PNGs with transparency, not upscaled "fake" pixel art.
 
 ### HD painted / cartoon mode (workflows 22–27)
-Non-pixel 2D art, e.g. Rayman-Legends-like painted cartoon, metroidvania hand-painted, cel-shaded anime, flat vector,
+Non-pixel 2D art, e.g. painted cartoon platformers, metroidvania hand-painted, cel-shaded anime, flat vector,
 comic ink, storybook watercolour, chibi mobile, painted props, icons, VFX, parallax backgrounds and painted
 textures (*SK HD Style Preset*). The HD workflows use the same models with the pixel LoRAs **off** and **no
 grid/palette step**. `SK HD Cutout` produces full-resolution transparent PNGs with soft anti-aliased edges. It
@@ -76,7 +108,7 @@ uses the BiRefNet mask plus the backdrop key (gaps between limbs, ground shadows
 edge pixels, and gives a whole animation one shared crop and size. APNG keeps full colour and soft alpha; the
 GIF is a preview.
 
-**Cutout rigs (27).** Rayman-style games animate characters as rigged *parts* rather than drawing every frame.
+**Cutout rigs (27).** Many 2D games animate characters as rigged *parts* rather than drawing every frame.
 Workflow 27 prepares those parts:
 1. You list the parts in back-to-front draw order (`cape, left arm, left leg, right leg, torso, head, right arm,
    sword`).
@@ -166,27 +198,22 @@ or rerun with another seed, and raise `tolerance` if body pixels leak into the l
 
 ## 2. Install
 
+**Recommended:** clone into `custom_nodes` as shown at the top, then run `scripts/download_models.py` for the
+workflows you use. It finds the models folder of common ComfyUI setups; otherwise pass
+`--models-dir /path/to/ComfyUI/models`. It uses `aria2c` when installed. To update, `git pull` and restart ComfyUI.
+
+**Whole tiers** instead of single workflows:
 ```bash
-cd spritekiln
-./install.sh --models core anim   # nodes + workflows + examples + images (~37 GB) + animation (~36 GB)
-./install.sh --models hq-rotate   # optional: Qwen multi-angle rotations (~31 GB)
-./install.sh --models parts       # optional: rig parts + AI normal maps (~2.4 GB)
+python3 scripts/download_models.py core        # images, edits, rotations, tiles (~37 GB)
+python3 scripts/download_models.py anim        # animation (~36 GB)
+python3 scripts/download_models.py hq-rotate   # Qwen multi-angle rotations (~31 GB)
+python3 scripts/download_models.py parts       # rig parts + AI normal maps (~2.4 GB)
 ```
-Then restart ComfyUI and open **Workflows → SpriteKiln** in the sidebar.
 
-`install.sh` finds ComfyUI in the Comfy Desktop location (`~/ComfyUI-Installs/ComfyUI/ComfyUI`), `~/ComfyUI` or
-`~/Documents/ComfyUI`. Set `COMFYUI_DIR` for anything else. Models go to `~/ComfyUI-Shared/models` (Comfy Desktop)
-or `$COMFYUI_DIR/models`; override with `MODELS_DIR`. Example images go to `~/ComfyUI-Shared/input`, or
-to `$COMFYUI_DIR/input` if that folder does not exist. `--models` with no tier downloads `core anim`. You can also
-run `scripts/download_models.sh [core|anim|hq-rotate|all]` on its own. It resumes interrupted downloads and skips
-finished files. Only the GUI workflows are copied into ComfyUI; the API versions used by `sk_run.py` stay in
-`workflows/api/`.
-
-`install.sh` copies `ComfyUI-SpriteKiln/` into `custom_nodes/`, installs **ComfyUI-GGUF** (Wan 14B / Qwen GGUFs), copies the
-workflows into your ComfyUI workflow library and the example images into the input folder. Models go to
-`~/ComfyUI-Shared/models` (the Comfy Desktop shared folder). Override paths with `COMFYUI_DIR`, `MODELS_DIR`
-and `INPUT_DIR`. Downloads use `aria2c` (8 connections per file) when it is installed (`brew install aria2`)
-and are resumable.
+**`install.sh` (macOS / Linux)** suits a clone kept outside ComfyUI. It copies the node pack, the workflows and the
+example images into ComfyUI and installs ComfyUI-GGUF. Add `--models core anim` or `--models --workflow 01` to
+download models too. It finds ComfyUI in `~/ComfyUI-Installs/ComfyUI/ComfyUI`, `~/ComfyUI` or `~/Documents/ComfyUI`;
+set `COMFYUI_DIR`, `MODELS_DIR` or `INPUT_DIR` for anything else. Use one method, not both, or ComfyUI loads the nodes twice.
 
 Requirements: a recent ComfyUI (0.41+, which has the FLUX.2 klein, Wan 2.2, SAM3, MoGe and background-removal
 nodes built in), Python packages that ComfyUI already ships (numpy, scipy, Pillow, torch), and `git`. `aria2c` is
@@ -237,9 +264,7 @@ If you downloaded it earlier, `wan2.2_ti2v_5B_fp16.safetensors` and `wan2.2_vae.
   `<prefix>_00001…`, and APNGs end in `.apng.png`.
 
 ### Web UI
-`python3 webui/serve.py` starts a Retro-Diffusion-style browser front end at http://127.0.0.1:8189. It has forms for
-all workflows, image uploads, progress and cancel, and a pixel-zoom gallery with GIF/sheet/JSON downloads.
-See `webui/README.md`.
+`python3 webui/serve.py` starts the browser app at http://127.0.0.1:8189. See [webui/README.md](webui/README.md).
 
 ### Scripting (local "RD API")
 ```bash
@@ -333,17 +358,17 @@ Memory: every workflow ran within the 48 GB of unified memory. ComfyUI unloads m
 * Animation sharpness depends on how many video pixels each art pixel gets. The 14B workflows use a 640×640
   canvas (8 video px per art px for a 64-px sprite + padding). For bigger sprites raise `target_width/height`
   on *Sprite → Model Canvas* (e.g. 960×960). That is cleaner but slower.
+* If a walk only shuffles its feet, the 4-step Lightning LoRA on Wan's *high-noise* model may be the cause: other
+  pixel-animation projects report that it damps motion. Worth trying in 10 / 11, but not tested here: bypass that one LoRA, set
+  the high-noise sampler to CFG 3.5 and raise the total steps to 8 (4 high, 4 low). It is several times slower.
 * klein base (08/09) uses CFG 5 with 20–24 steps. The distilled model is 4 steps and is used everywhere else.
 
 ## 7. Tests
-`tests/test_core.py` covers the pixel algorithms: OKLab round trip, grid detection (fractional), downscale recovery, palette
-quantisation, alpha-aware Floyd–Steinberg, speck cleanup (keeps highlights and dither), palette parsing (Lospec /
-Paint.NET), Scale2x/3x, colour ramps, background keying with grid lines, and `refine_background` (enclosed gaps,
-halo, ground shadow, and keeping teeth/eye whites that the segmentation mask marks as foreground), and sprite normal maps
-(outward-facing rims, OpenGL vs DirectX green channel, encode/decode). Run it with
-`~/ComfyUI-Installs/ComfyUI/ComfyUI/.venv/bin/python tests/test_core.py`. `tests/test_builder.py` checks the
-workflow generator: inputs named `mode` reach their node, bypass handling, widget order and link types. It runs
-with plain `python3`.
+```bash
+python -m pytest tests          # needs numpy, scipy, Pillow, torch, pytest (ComfyUI's Python has all but pytest)
+```
+`test_core.py` covers the pixel algorithms, `test_builder.py` the workflow generator, and `test_install.py` loading the
+repository as a custom node, the model list and the web server's request checks. None of them need a GPU or models.
 
 ## 8. Sources & credits
 Retro Diffusion (https://github.com/Retro-Diffusion/api-examples), PixelLab (https://www.pixellab.ai/docs),
@@ -355,4 +380,5 @@ LoRAs by tarn59, Limbicnation, svntax-dev, fal, styly-agents and lightx2v, BiRef
 SpriteKiln's code (node pack, workflows, scripts, web UI) is licensed under the **GNU GPL v3.0**, the same license as
 ComfyUI. See [LICENSE](LICENSE). The **models are not part of this repository**. The downloader fetches them from
 their authors, and each has its own license (table in section 2). Check those before using outputs commercially.
-The example images in `examples/` and `docs/` were generated with SpriteKiln.
+The example images in `example_inputs/` and `docs/` were made with SpriteKiln; the three base pictures in `docs/hero.gif` and
+`webui/art/` came from a hosted Z-Image Turbo and were processed with SpriteKiln's nodes.

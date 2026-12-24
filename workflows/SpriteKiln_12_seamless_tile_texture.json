@@ -1539,7 +1539,7 @@
   },
   "spritekiln": {
    "title": "Seamless Tile / Texture (Z-Image + circular tiling)",
-   "description": "RD Tile 'single tile' equivalent: perfectly wrapping pixel textures at any tile size."
+   "description": "Perfectly wrapping pixel textures at any tile size."
   }
  },
  "version": 0.4

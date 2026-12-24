@@ -2431,7 +2431,7 @@
   },
   "spritekiln": {
    "title": "Reference Images → Pixel Art (FLUX.2 klein)",
-   "description": "RD Plus / PixelLab style-reference equivalent: subject + style reference images and a text prompt."
+   "description": "Draw a subject in the style of a reference sprite: subject + style images and a text prompt."
   }
  },
  "version": 0.4

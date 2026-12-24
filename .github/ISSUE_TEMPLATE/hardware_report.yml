@@ -1,0 +1,12 @@
+name: It works on my machine
+description: Tell others which hardware runs SpriteKiln, and how fast
+labels: [hardware]
+body:
+  - type: input
+    id: hardware
+    attributes: { label: GPU / computer and memory, placeholder: "e.g. RTX 3060 12 GB, Linux" }
+    validations: { required: true }
+  - type: textarea
+    id: times
+    attributes: { label: Workflows you ran and how long they took }
+    validations: { required: true }

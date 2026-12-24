@@ -1732,7 +1732,7 @@
   },
   "spritekiln": {
    "title": "Text → Pixel Art (Z-Image Turbo)",
-   "description": "RD Fast equivalent: style presets, exact art size, palette size, transparent background."
+   "description": "Describe it and get a sprite: style presets, exact art size, palette size, transparent background."
   }
  },
  "version": 0.4

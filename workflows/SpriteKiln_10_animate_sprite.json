@@ -2755,7 +2755,7 @@
   },
   "spritekiln": {
    "title": "Animate Sprite – any action or free text (Wan 2.2 14B I2V)",
-   "description": "RD Animation / PixelLab text animation: 36 presets (combat, movement, creatures, props, FX) or free text."
+   "description": "Animate a sprite with a preset or your own words: 36 presets (combat, movement, creatures, props, FX) or free text."
   }
  },
  "version": 0.4

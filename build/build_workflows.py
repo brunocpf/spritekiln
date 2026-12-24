@@ -125,7 +125,7 @@ def save(g, grp, image, prefix, animation=False, fps=8.0, columns=0, upscale=8):
 # ----------------------------------------------------------------------------- workflows
 def wf01(oi):
     g = Graph(oi, "01_text_to_pixel_art", "Text → Pixel Art (Z-Image Turbo)",
-              "RD Fast equivalent: style presets, exact art size, palette size, transparent background.")
+              "Describe it and get a sprite: style presets, exact art size, palette size, transparent background.")
     P, M, S, O = "1 · Prompt & style", "2 · Generate (Z-Image Turbo + pixel LoRA, 8 steps)", "3 · Pixel-perfect", "4 · Save"
     g.note(P, "## Text → Pixel Art\nPick a **style** (sets art size, colour count, background). Override art size / colours "
               "with non-zero values. Sprite styles get a plain background that is removed automatically.\n\n"
@@ -185,7 +185,7 @@ def wf02(oi):
 
 def wf03(oi):
     g = Graph(oi, "03_reference_to_pixel_art", "Reference Images → Pixel Art (FLUX.2 klein)",
-              "RD Plus / PixelLab style-reference equivalent: subject + style reference images and a text prompt.")
+              "Draw a subject in the style of a reference sprite: subject + style images and a text prompt.")
     P, R, M, S, O = "1 · Prompt", "2 · Reference images", "3 · Generate (klein 4B + pixel LoRA)", "4 · Pixel-perfect", "5 · Save"
     g.note(P, "## Reference → Pixel Art\nImage 1 = **subject** (character, object, photo). Image 2 = **style** reference "
               "(a pixel art piece whose look you want). Refer to them as *image 1 / image 2* in the prompt.\n"
@@ -297,7 +297,7 @@ def _rotation_post(g, S, O, dec, cv, sp, prompts, prefix, method):
 
 def wf06(oi):
     g = Graph(oi, "06_rotate_8_directions", "Rotate Sprite → 4/8 Directions (FLUX.2 klein)",
-              "PixelLab-style rotations: one edit per facing; west-facing views are mirrored for perfect symmetry.")
+              "One edit per facing; west-facing views are mirrored for perfect symmetry.")
     I, M, S, O = "1 · Sprite + directions", "2 · One edit per direction (klein 4B)", "3 · Snap to grid + palette", "4 · Assemble & save"
     g.note(I, "## Rotations\nLoad a **front-facing** sprite. The graph runs once per direction (S, SE, E, NE, N; W/SW/NW "
               "are mirrored). Set `directions` to 4 for S/E/N/W.\nOutput: a sheet in clockwise order from S, a turnaround "
@@ -482,7 +482,7 @@ def _anim_post(g, S, O, frames, cv, sp, ap, prefix):
 
 def wf10(oi):
     g = Graph(oi, "10_animate_sprite", "Animate Sprite – any action or free text (Wan 2.2 14B I2V)",
-              "RD Animation / PixelLab text animation: 36 presets (combat, movement, creatures, props, FX) or free text.")
+              "Animate a sprite with a preset or your own words: 36 presets (combat, movement, creatures, props, FX) or free text.")
     I, M, S, O = "1 · Sprite + action", "2 · Video (Wan 2.2 14B, 4 steps)", "3 · Frames → pixel grid (shared palette)", "4 · Save GIF + sheet"
     g.note(I, "## Animate a sprite\nPick an **action** (or `custom` + your own sentence). The preset sets the motion "
               "prompt, number of sprite frames, GIF fps and whether it loops. Loops get an automatic loop point; one-shot "
@@ -530,7 +530,7 @@ def _seamless_texture(g, grp, m, clip, vae, prompt, tile, colors, title):
 
 def wf12(oi):
     g = Graph(oi, "12_seamless_tile_texture", "Seamless Tile / Texture (Z-Image + circular tiling)",
-              "RD Tile 'single tile' equivalent: perfectly wrapping pixel textures at any tile size.")
+              "Perfectly wrapping pixel textures at any tile size.")
     P, M, O = "1 · Prompt", "2 · Generate tileable (Z-Image + seamless patch)", "3 · Preview 3×3 + save"
     g.note(P, "## Seamless tile\nThe model is patched to wrap around its edges, so the result tiles in both directions. "
               "Use the *texture (tileable)* or *block texture* style. `batch_size` > 1 gives tile variations.")
@@ -555,7 +555,7 @@ def wf12(oi):
 
 def wf13(oi):
     g = Graph(oi, "13_autotile_tileset", "Autotile Tileset – wang16 + blob47 (Z-Image + seamless + SpriteKiln)",
-              "RD Tile 'tileset' equivalent: two seamless terrains combined into dual-grid and 47-blob autotile sets.")
+              "Two seamless terrains combined into dual-grid and 47-blob autotile sets.")
     P, A, B, T, O = "1 · Terrains", "2a · Terrain A (upper)", "2b · Terrain B (lower)", "3 · Build tilesets", "4 · Save"
     g.note(P, "## Autotile tileset\nTerrain A is drawn over terrain B. **wang16** = 2-corner / dual-grid set (Godot 4 "
               "terrain 'corners' mode, Tiled 'corner' wang sets). **blob47** = classic 8-neighbour autotile; the `mapping` "
@@ -621,7 +621,7 @@ def wf15(oi):
 
 def wf16(oi):
     g = Graph(oi, "16_8dir_animated_spritesheet", "8-Direction Animated Spritesheet (klein rotations + Wan 2.2 14B)",
-              "PixelLab-style: one sprite -> 8 facings -> the same action animated in every facing -> one row per direction.")
+              "One sprite -> 8 facings -> the same action animated in every facing -> one row per direction.")
     I, R, RS, A, S, O = ("1 · Sprite + action", "2 · Rotate (klein 4B, 5 facings)", "3 · Facings → pixel grid",
                          "4 · Animate every facing (Wan 2.2 14B, 4 steps)", "5 · Frames → pixel grid", "6 · Assemble 8-row sheet")
     g.note(I, "## 8-direction animated sheet\nLoad a **front-facing** sprite and pick an action. The sprite is rotated to "
@@ -785,7 +785,7 @@ def wf19(oi):
 
 def wf20(oi):
     g = Graph(oi, "20_animated_tile", "Animated Seamless Tile (water, lava, grass…)",
-              "RD animated tiles: a seamless pixel tile animated with Wan 2.2 while staying tileable in every frame.")
+              "A seamless pixel tile animated with Wan 2.2 while staying tileable in every frame.")
     P, T, M, S, O = ("1 · Tile + motion", "2 · Seamless tile (Z-Image)", "3 · Animate seamlessly (Wan 2.2 14B)",
                      "4 · Frames → tile grid", "5 · Save + 3×3 check")
     g.note(P, "## Animated tile\nGenerates a seamless tile, then animates it with the video model patched to wrap "
@@ -864,7 +864,7 @@ def hd_cutout(g, grp, image, out_long_side, trim=True, title=None, mode="mask_an
 
 def wf22(oi):
     g = Graph(oi, "22_hd_text_to_art", "HD 2D Art from Text (painted / cartoon, no pixels)",
-              "Rayman-style painted cartoon characters, creatures, props, icons and VFX as clean transparent PNGs.")
+              "Painted and cartoon characters, creatures, props, icons and VFX as clean transparent PNGs.")
     P, M, S, O = "1 · Prompt & style", "2 · Generate (Z-Image Turbo, no pixel LoRA)", "3 · Soft-edged cutout", "4 · Save"
     g.note(P, "## HD 2D art\nNo pixel grid, no palette: full-resolution painted / cartoon art. The style sets the "
               "prompt, the model resolution (portrait for characters) and the output size. Sprites get a plain "

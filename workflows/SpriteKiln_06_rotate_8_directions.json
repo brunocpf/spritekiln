@@ -2026,7 +2026,7 @@
   },
   "spritekiln": {
    "title": "Rotate Sprite → 4/8 Directions (FLUX.2 klein)",
-   "description": "PixelLab-style rotations: one edit per facing; west-facing views are mirrored for perfect symmetry."
+   "description": "One edit per facing; west-facing views are mirrored for perfect symmetry."
   }
  },
  "version": 0.4

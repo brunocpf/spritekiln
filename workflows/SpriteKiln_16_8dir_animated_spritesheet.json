@@ -4300,7 +4300,7 @@
   },
   "spritekiln": {
    "title": "8-Direction Animated Spritesheet (klein rotations + Wan 2.2 14B)",
-   "description": "PixelLab-style: one sprite -> 8 facings -> the same action animated in every facing -> one row per direction."
+   "description": "One sprite -> 8 facings -> the same action animated in every facing -> one row per direction."
   }
  },
  "version": 0.4

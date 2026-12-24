@@ -2339,7 +2339,7 @@
   },
   "spritekiln": {
    "title": "Autotile Tileset – wang16 + blob47 (Z-Image + seamless + SpriteKiln)",
-   "description": "RD Tile 'tileset' equivalent: two seamless terrains combined into dual-grid and 47-blob autotile sets."
+   "description": "Two seamless terrains combined into dual-grid and 47-blob autotile sets."
   }
  },
  "version": 0.4
