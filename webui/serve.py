@@ -15,6 +15,7 @@ Proxied to ComfyUI: /prompt /queue /history /interrupt /upload/image /view /obje
 /system_stats, and the /ws websocket (live progress and previews).
 """
 import argparse
+import ipaddress
 import json
 import os
 import re
@@ -52,7 +53,7 @@ def list_workflows():
     api_dir = os.path.join(WORKFLOWS, "api")
     on_disk = sorted(f[:-len(".api.json")] for f in os.listdir(api_dir) if f.endswith(".api.json"))
     try:
-        with open(os.path.join(WORKFLOWS, "index.json"), encoding="utf-8") as f:
+        with open(os.path.join(api_dir, "index.json"), encoding="utf-8") as f:
             index = json.load(f)
     except (OSError, ValueError):
         index = []
@@ -82,6 +83,39 @@ class Handler(SimpleHTTPRequestHandler):
         if not getattr(self, "_proxying", False):
             self.send_header("Cache-Control", "no-store")
         super().end_headers()
+
+    # ---- cross-site protection -----------------------------------------------------------------
+    def _allowed(self):
+        """ComfyUI refuses requests that other websites make to it; since this proxy drops the Origin header it
+        has to do that check itself, or any page open in the browser could queue workflows. The Host check
+        stops DNS rebinding (a hostile domain name that resolves to this machine)."""
+        host = self.headers.get("Host", "")
+        name = (urllib.parse.urlsplit("//" + host).hostname or "").lower()
+        origin = self.headers.get("Origin")
+        if self.headers.get("Sec-Fetch-Site") == "cross-site" and (
+                self.command != "GET" or self.headers.get("Sec-Fetch-Mode") != "navigate"):
+            return False
+        if origin is not None and urllib.parse.urlsplit(origin).netloc.lower() != host.lower():
+            return False
+        if name in self.server.allowed_hosts:
+            return True
+        try:
+            ipaddress.ip_address(name)
+            return True
+        except ValueError:
+            return False
+
+    def parse_request(self):
+        if not super().parse_request():
+            return False
+        try:
+            ok = self._allowed()
+        except ValueError:  # malformed Host / Origin
+            ok = False
+        if not ok:
+            self.close_connection = True
+            self.send_error(403, "Cross-site request or unknown host name (see --allow-host)")
+        return ok
 
     # ---- routing -------------------------------------------------------------------------------
     def _is_proxy(self):
@@ -196,7 +230,10 @@ def main():
     ap.add_argument("--port", type=int, default=8189)
     ap.add_argument("--host", default="127.0.0.1", help="use 0.0.0.0 to reach it from other devices")
     ap.add_argument("--comfy", default=COMFY, help="ComfyUI address (default %(default)s)")
-    ap.add_argument("--workflows", default=WORKFLOWS, help="folder holding index.json and api/")
+    ap.add_argument("--workflows", default=WORKFLOWS, help="folder holding api/ (graphs and index.json)")
+    ap.add_argument("--allow-host", action="append", default=[], metavar="NAME",
+                    help="extra host name the UI may be opened under (IP addresses, localhost and this "
+                         "computer's name always work)")
     ap.add_argument("-v", "--verbose", action="store_true", help="log every request")
     a = ap.parse_args()
     COMFY = a.comfy.rstrip("/")
@@ -204,6 +241,9 @@ def main():
     httpd = ThreadingHTTPServer((a.host, a.port), Handler)
     httpd.daemon_threads = True
     httpd.verbose = a.verbose
+    me = socket.gethostname().lower()
+    httpd.allowed_hosts = {"localhost", me, me.split(".")[0], me.split(".")[0] + ".local"} | {
+        h.lower() for h in a.allow_host}
     print("SpriteKiln UI on http://%s:%d  (ComfyUI: %s, workflows: %s)" % (
         "127.0.0.1" if a.host == "0.0.0.0" else a.host, a.port, COMFY, WORKFLOWS))
     try:

@@ -601,19 +601,34 @@ def refine_background(rgb, fg_mask=None, tolerance=0.08, hole_frac=0.01, fringe=
         edge = fg & ~ndimage.binary_erosion(fg, iterations=fringe)
         fg &= ~(edge & (dist <= tolerance * 2.5))
     if shadow and fg.any():
-        # ground shadow: grey (low chroma), darker than the backdrop, in the bottom band of the silhouette,
-        # touching the background
+        # ground shadow: a backdrop-tinted grey patch in the bottom band of the silhouette, touching the
+        # background. Grey boots, stone feet and steel greaves match that too, so it must also look cast on the
+        # ground: not much darker than the backdrop, wide and flat, and reaching past whatever stands on it.
         L = lab[..., 0]
         C = np.hypot(lab[..., 1], lab[..., 2])
         bgl = srgb_to_oklab(bg)
         ys = np.where(fg.any(1))[0]
         band = np.zeros_like(fg)
         band[max(ys[-1] - int(0.15 * (ys[-1] - ys[0] + 1)), 0):ys[-1] + 1] = True
-        cand = fg & band & (C < 0.04 + np.hypot(bgl[1], bgl[2])) & (L < bgl[0] - 0.02) & (L > 0.25)
+        cand = (fg & band & (C < 0.04 + np.hypot(bgl[1], bgl[2]))
+                & (L < bgl[0] - 0.02) & (L > max(0.25, 0.5 * bgl[0])))
         lbl, n = ndimage.label(cand)
-        if n:
-            touching = np.unique(lbl[ndimage.binary_dilation(~fg) & cand])
-            fg &= ~np.isin(lbl, touching[touching > 0])
+        touching = np.unique(lbl[ndimage.binary_dilation(~fg) & cand]) if n else ()
+        boxes = ndimage.find_objects(lbl) if n else ()
+        standing = fg.copy()
+        for k in touching:
+            if k == 0:
+                continue
+            rows, columns = boxes[k - 1]
+            box = (slice(max(rows.start - 1, 0), rows.stop), columns)      # one row more: what stands on the patch
+            part = lbl[box] == k
+            width, height = columns.stop - columns.start, rows.stop - rows.start
+            above = np.zeros_like(part)
+            above[:-1] = part[1:]
+            feet = np.where((above & standing[box] & ~part).any(0))[0]      # columns where the figure rests on it
+            stance = feet[-1] - feet[0] + 1 if len(feet) else 0
+            if width >= 2.5 * height and width >= 1.1 * stance:
+                fg[box] &= ~part
     # drop tiny floating islands left behind
     lbl, n = ndimage.label(fg)
     if n > 1:

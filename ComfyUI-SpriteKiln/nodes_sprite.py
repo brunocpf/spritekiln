@@ -213,21 +213,26 @@ class SK_Stabilize:
         return (core.join_tensor(out, force_alpha=True),)
 
 
-def _gif_frames(frames):
-    """RGBA frames -> P-mode PIL images sharing one palette, index 255 = transparent."""
+def _gif_frames(frames, scales=(1,)):
+    """RGBA frames -> {scale: P-mode PIL images sharing one palette, index 255 = transparent}. Colours are matched
+    once at native size and the indices are enlarged, which is far cheaper than matching the enlarged pixels."""
     cols, counts = core.unique_colors([f[0] for f in frames], [f[1] for f in frames])
     pal = cols if len(cols) <= 255 else core.kmeans_palette(cols, counts, 255)
     lab = core.srgb_to_oklab(pal)
     flat_pal = np.zeros((256, 3), np.uint8)
     flat_pal[:len(pal)] = pal
-    out = []
+    out = {scale: [] for scale in scales}      # keys, so a scale listed twice is still made once
     for rgb, a in frames:
-        idx = core.nearest_index(core.srgb_to_oklab(rgb), lab).astype(np.uint8)
+        packed = rgb.reshape(-1, 3).astype(np.uint32) @ np.array([65536, 256, 1], np.uint32)
+        uniq, inverse = np.unique(packed, return_inverse=True)
+        colors = np.stack([uniq >> 16, uniq >> 8 & 255, uniq & 255], -1).astype(np.uint8)
+        idx = core.nearest_index(core.srgb_to_oklab(colors), lab).astype(np.uint8)[inverse].reshape(rgb.shape[:2])
         if a is not None:
             idx[a < 0.5] = 255
-        im = Image.fromarray(idx, "P")
-        im.putpalette(flat_pal.reshape(-1).tolist())
-        out.append(im)
+        for scale in out:
+            im = Image.fromarray(np.repeat(np.repeat(idx, scale, 0), scale, 1), "P")
+            im.putpalette(flat_pal.reshape(-1).tolist())
+            out[scale].append(im)
     return out
 
 
@@ -305,18 +310,17 @@ class SK_SavePixelArt:
         if rows > 1:  # an upscaled GIF per row as well
             for r in range(rows):
                 part = frames[r * cols:(r + 1) * cols]
-                big = [(np.repeat(np.repeat(rgb, upscale, 0), upscale, 1),
-                        None if a is None else np.repeat(np.repeat(a, upscale, 0), upscale, 1)) for rgb, a in part]
-                gif = _gif_frames(big)
+                gif = _gif_frames(part, (upscale,))[upscale]
                 tag = (row_names or "").split()[r] if r < len((row_names or "").split()) else "row%d" % r
                 gname = "%s_%s_x%d.gif" % (base, tag, upscale)
                 gif[0].save(os.path.join(outdir, gname), save_all=True, append_images=gif[1:], duration=dur,
                             loop=0, transparency=255, disposal=2, optimize=False)
                 ui.append({"filename": gname, "subfolder": subfolder, "type": "output"})
+        gifs = _gif_frames(frames, (1, upscale))
         for scale, suffix in ((1, ""), (upscale, "_x%d" % upscale)) if upscale > 1 else ((1, ""),):
             big = [(np.repeat(np.repeat(rgb, scale, 0), scale, 1),
                     None if a is None else np.repeat(np.repeat(a, scale, 0), scale, 1)) for rgb, a in frames]
-            gif = _gif_frames(big)
+            gif = gifs[scale]
             gname = base + suffix + ".gif"
             gif[0].save(os.path.join(outdir, gname), save_all=True, append_images=gif[1:], duration=dur,
                         loop=0, transparency=255, disposal=2, optimize=False)

@@ -371,7 +371,14 @@
    "order": 5,
    "mode": 0,
    "properties": {
-    "Node name for S&R": "UNETLoader"
+    "Node name for S&R": "UNETLoader",
+    "models": [
+     {
+      "name": "flux-2-klein-4b.safetensors",
+      "url": "https://huggingface.co/Comfy-Org/flux2-klein/resolve/main/split_files/diffusion_models/flux-2-klein-4b.safetensors",
+      "directory": "diffusion_models"
+     }
+    ]
    },
    "title": "FLUX.2 klein 4B distilled",
    "inputs": [
@@ -422,7 +429,14 @@
    "order": 6,
    "mode": 0,
    "properties": {
-    "Node name for S&R": "LoraLoaderModelOnly"
+    "Node name for S&R": "LoraLoaderModelOnly",
+    "models": [
+     {
+      "name": "spritekiln_klein_pixel_art.safetensors",
+      "url": "https://huggingface.co/Limbicnation/pixel-art-lora/resolve/main/pytorch_lora_weights.comfyui.safetensors",
+      "directory": "loras"
+     }
+    ]
    },
    "title": "Pixel-art LoRA (klein)",
    "inputs": [
@@ -478,7 +492,14 @@
    "order": 7,
    "mode": 0,
    "properties": {
-    "Node name for S&R": "CLIPLoader"
+    "Node name for S&R": "CLIPLoader",
+    "models": [
+     {
+      "name": "qwen_3_4b.safetensors",
+      "url": "https://huggingface.co/Comfy-Org/z_image_turbo/resolve/main/split_files/text_encoders/qwen_3_4b.safetensors",
+      "directory": "text_encoders"
+     }
+    ]
    },
    "inputs": [
     {
@@ -537,7 +558,14 @@
    "order": 8,
    "mode": 0,
    "properties": {
-    "Node name for S&R": "VAELoader"
+    "Node name for S&R": "VAELoader",
+    "models": [
+     {
+      "name": "flux2-vae.safetensors",
+      "url": "https://huggingface.co/Comfy-Org/flux2-dev/resolve/main/split_files/vae/flux2-vae.safetensors",
+      "directory": "vae"
+     }
+    ]
    },
    "inputs": [
     {
@@ -1998,7 +2026,7 @@
   },
   "spritekiln": {
    "title": "Rotate Sprite → 4/8 Directions (FLUX.2 klein)",
-   "description": "PixelLab-style rotations: one edit per facing; west-facing views are mirrored for perfect symmetry."
+   "description": "One edit per facing; west-facing views are mirrored for perfect symmetry."
   }
  },
  "version": 0.4

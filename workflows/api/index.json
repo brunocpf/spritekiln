@@ -2,7 +2,7 @@
  {
   "file": "SpriteKiln_01_text_to_pixel_art.json",
   "title": "Text → Pixel Art (Z-Image Turbo)",
-  "description": "RD Fast equivalent: style presets, exact art size, palette size, transparent background.",
+  "description": "Describe it and get a sprite: style presets, exact art size, palette size, transparent background.",
   "nodes": 21
  },
  {
@@ -14,7 +14,7 @@
  {
   "file": "SpriteKiln_03_reference_to_pixel_art.json",
   "title": "Reference Images → Pixel Art (FLUX.2 klein)",
-  "description": "RD Plus / PixelLab style-reference equivalent: subject + style reference images and a text prompt.",
+  "description": "Draw a subject in the style of a reference sprite: subject + style images and a text prompt.",
   "nodes": 33
  },
  {
@@ -32,7 +32,7 @@
  {
   "file": "SpriteKiln_06_rotate_8_directions.json",
   "title": "Rotate Sprite → 4/8 Directions (FLUX.2 klein)",
-  "description": "PixelLab-style rotations: one edit per facing; west-facing views are mirrored for perfect symmetry.",
+  "description": "One edit per facing; west-facing views are mirrored for perfect symmetry.",
   "nodes": 27
  },
  {
@@ -62,7 +62,7 @@
  {
   "file": "SpriteKiln_10_animate_sprite.json",
   "title": "Animate Sprite – any action or free text (Wan 2.2 14B I2V)",
-  "description": "RD Animation / PixelLab text animation: 36 presets (combat, movement, creatures, props, FX) or free text.",
+  "description": "Animate a sprite with a preset or your own words: 36 presets (combat, movement, creatures, props, FX) or free text.",
   "nodes": 32
  },
  {
@@ -74,13 +74,13 @@
  {
   "file": "SpriteKiln_12_seamless_tile_texture.json",
   "title": "Seamless Tile / Texture (Z-Image + circular tiling)",
-  "description": "RD Tile 'single tile' equivalent: perfectly wrapping pixel textures at any tile size.",
+  "description": "Perfectly wrapping pixel textures at any tile size.",
   "nodes": 19
  },
  {
   "file": "SpriteKiln_13_autotile_tileset.json",
   "title": "Autotile Tileset – wang16 + blob47 (Z-Image + seamless + SpriteKiln)",
-  "description": "RD Tile 'tileset' equivalent: two seamless terrains combined into dual-grid and 47-blob autotile sets.",
+  "description": "Two seamless terrains combined into dual-grid and 47-blob autotile sets.",
   "nodes": 29
  },
  {
@@ -98,7 +98,7 @@
  {
   "file": "SpriteKiln_16_8dir_animated_spritesheet.json",
   "title": "8-Direction Animated Spritesheet (klein rotations + Wan 2.2 14B)",
-  "description": "PixelLab-style: one sprite -> 8 facings -> the same action animated in every facing -> one row per direction.",
+  "description": "One sprite -> 8 facings -> the same action animated in every facing -> one row per direction.",
   "nodes": 52
  },
  {
@@ -122,7 +122,7 @@
  {
   "file": "SpriteKiln_20_animated_tile.json",
   "title": "Animated Seamless Tile (water, lava, grass…)",
-  "description": "RD animated tiles: a seamless pixel tile animated with Wan 2.2 while staying tileable in every frame.",
+  "description": "A seamless pixel tile animated with Wan 2.2 while staying tileable in every frame.",
   "nodes": 45
  },
  {
@@ -134,7 +134,7 @@
  {
   "file": "SpriteKiln_22_hd_text_to_art.json",
   "title": "HD 2D Art from Text (painted / cartoon, no pixels)",
-  "description": "Rayman-style painted cartoon characters, creatures, props, icons and VFX as clean transparent PNGs.",
+  "description": "Painted and cartoon characters, creatures, props, icons and VFX as clean transparent PNGs.",
   "nodes": 16
  },
  {

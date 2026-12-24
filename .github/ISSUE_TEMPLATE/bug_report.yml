@@ -1,0 +1,20 @@
+name: Something does not work
+description: An error, a bad install, or a workflow that produces the wrong thing
+body:
+  - type: input
+    id: workflow
+    attributes: { label: Workflow, placeholder: "e.g. 10 Animate sprite" }
+  - type: input
+    id: hardware
+    attributes: { label: GPU / computer and memory, placeholder: "e.g. RTX 4070 12 GB, Windows 11" }
+    validations: { required: true }
+  - type: input
+    id: comfy
+    attributes: { label: ComfyUI version, placeholder: "e.g. 0.50.0" }
+  - type: textarea
+    id: what
+    attributes: { label: What happened, description: "The settings you changed, and a picture if the result looks wrong" }
+    validations: { required: true }
+  - type: textarea
+    id: log
+    attributes: { label: Error text from ComfyUI's console, render: text }

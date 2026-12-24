@@ -8,63 +8,108 @@
 try { document.querySelector('meta[name="color-scheme"]').content = (localStorage.getItem("sk.color-scheme") ?? localStorage.getItem("pf.color-scheme")) ?? "light dark"; } catch (e) {}
 </script>
 <title>SpriteKiln</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Cpath fill='%23e43b44' d='M1 1h3v3H1z'/%3E%3Cpath fill='%2338b764' d='M4 1h3v3H4z'/%3E%3Cpath fill='%233b5dc9' d='M1 4h3v3H1z'/%3E%3Cpath fill='%23ffcd75' d='M4 4h3v3H4z'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Cpath fill='%23e8622a' d='M3 0h2v1h1v2h1v4H6v1H2V7H1V3h1V2h1z'/%3E%3Cpath fill='%23ffcd75' d='M3 4h2v1h1v2H5v1H3V7H2V5h1z'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header class="topbar">
-  <div class="brand"><span class="logo" aria-hidden="true"></span>SpriteKiln</div>
+  <div class="brand">
+    <svg class="logo" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true"><path fill="#e8622a" d="M3 0h2v1h1v2h1v4H6v1H2V7H1V3h1V2h1z"/><path fill="#ffcd75" d="M3 4h2v1h1v2H5v1H3V7H2V5h1z"/></svg>
+    SpriteKiln
+  </div>
+  <button id="tools-toggle" type="button" class="small" aria-expanded="false" aria-controls="tools">Tools</button>
   <div class="topbar-status">
     <span id="comfy-status" class="status-pill" title="ComfyUI connection">connecting…</span>
-    <span id="queue-status" class="status-pill muted" title="Jobs in the ComfyUI queue (all clients)"></span>
+    <span id="queue-status" class="status-pill" title="Jobs in the ComfyUI queue (all clients)"></span>
   </div>
   <button id="theme-toggle" class="icon-btn" type="button" title="Toggle light / dark">
-    <span class="when-light" aria-label="Switch to dark theme">☾</span>
-    <span class="when-dark" aria-label="Switch to light theme">☀</span>
+    <span class="when-light" role="img" aria-label="Switch to dark theme">☾</span>
+    <span class="when-dark" role="img" aria-label="Switch to light theme">☀</span>
   </button>
 </header>
 
 <div class="layout">
-  <nav class="sidebar" aria-label="Workflows">
-    <input id="wf-search" type="search" placeholder="Filter tools…" autocomplete="off">
+  <nav class="sidebar" id="tools" aria-label="Tools">
+    <input id="wf-search" type="search" placeholder="Find a tool…" aria-label="Find a tool" autocomplete="off">
     <div id="wf-nav"></div>
   </nav>
 
-  <main class="editor">
+  <section class="editor" aria-label="Settings">
     <form id="wf-form" autocomplete="off">
       <div id="wf-head" class="wf-head"></div>
       <div id="wf-fields"></div>
       <div class="runbar">
+        <div id="run-status" class="run-status" role="status"></div>
         <div class="runbar-buttons">
-          <button id="run-btn" class="primary" type="submit">Generate <kbd>⌘↵</kbd></button>
-          <button id="reset-btn" type="button" class="ghost" title="Restore the workflow's default values">Reset</button>
+          <button id="run-btn" class="primary" type="submit"><span id="run-label">Generate</span> <kbd id="run-kbd"></kbd></button>
+          <label id="count-wrap" title="How many variations to queue, each with its own seed">
+            <select id="count" aria-label="Number of variations"><option value="1">×1</option><option value="2">×2</option><option value="4">×4</option><option value="8">×8</option></select>
+          </label>
+          <button id="reset-btn" type="button" class="ghost" title="Restore this tool's default values">Reset</button>
         </div>
-        <div id="run-status" class="run-status" aria-live="polite"></div>
       </div>
     </form>
-  </main>
-
-  <section class="results" aria-label="Results">
-    <div class="results-toolbar">
-      <label class="zoom">Zoom
-        <input id="zoom" type="range" min="0" max="16" step="1" value="0">
-        <output id="zoom-out">Fit</output>
-      </label>
-      <label class="check"><input id="checker" type="checkbox" checked> Checkerboard</label>
-      <span class="spacer"></span>
-      <button id="clear-history" type="button" class="ghost small" title="Forget finished runs in this browser (files stay on disk)">Clear history</button>
-    </div>
-    <div id="feed" class="feed"></div>
   </section>
+
+  <main class="workspace" id="workspace">
+    <div class="ws-bar">
+      <div class="seg" id="view-seg" role="group" aria-label="What to show">
+        <button type="button" data-view="input">Input</button>
+        <button type="button" data-view="result">Result</button>
+      </div>
+      <span id="ws-title" class="ws-title"></span>
+      <div class="ws-tools">
+        <div class="seg" role="group" aria-label="Zoom">
+          <button id="zoom-out" type="button" aria-label="Zoom out" title="Zoom out (−)">−</button>
+          <output id="zoom-val" for="zoom-in zoom-out">–</output>
+          <button id="zoom-in" type="button" aria-label="Zoom in" title="Zoom in (+, or Ctrl + scroll)">+</button>
+          <button id="zoom-fit" type="button" title="Fit to the window (0)">Fit</button>
+        </div>
+        <button id="grid-btn" type="button" title="Pixel grid from 4× zoom (G)">Grid</button>
+        <fieldset class="bgs"><legend class="vh">Background</legend>
+          <label title="Checkerboard"><input type="radio" name="stage-bg" value="checker"><span class="bg-checker"></span><span class="vh">Checkerboard</span></label>
+          <label title="Dark"><input type="radio" name="stage-bg" value="dark"><span class="bg-dark"></span><span class="vh">Dark</span></label>
+          <label title="Light"><input type="radio" name="stage-bg" value="light"><span class="bg-light"></span><span class="vh">Light</span></label>
+          <label title="Grass green"><input type="radio" name="stage-bg" value="green"><span class="bg-green"></span><span class="vh">Grass green</span></label>
+          <label title="Magenta: shows stray pixels"><input type="radio" name="stage-bg" value="magenta"><span class="bg-magenta"></span><span class="vh">Magenta</span></label>
+        </fieldset>
+      </div>
+    </div>
+
+    <div class="ws-body">
+      <div class="stage-col">
+        <div id="run-panel" class="run-panel" hidden></div>
+        <div id="stage" class="stage" tabindex="0" role="group" aria-label="Sprite view. Keys: plus and minus zoom, 0 fits, G toggles the grid, space plays, comma and period step frames.">
+          <div id="sprite" class="sprite" hidden>
+            <canvas></canvas><img alt="" hidden>
+            <div class="px-grid"></div><div id="cells" class="cells" hidden></div><div id="region" class="region" hidden></div>
+          </div>
+        </div>
+        <p id="stage-msg" class="stage-msg" hidden></p>
+        <div id="welcome" class="welcome" hidden></div>
+        <div id="player" class="player" hidden>
+          <button id="prev" type="button" aria-label="Previous frame" title="Previous frame (,)">‹</button>
+          <button id="play" type="button" class="play" aria-label="Play" title="Play / pause (space)">▶</button>
+          <button id="next" type="button" aria-label="Next frame" title="Next frame (.)">›</button>
+          <input id="scrub" type="range" min="0" value="0" step="1" aria-label="Frame">
+          <output id="frame-no" for="scrub"></output>
+          <label title="Playback speed in this preview only">FPS <input id="fps" type="number" min="1" max="60" step="any"></label>
+          <label id="tag-wrap">Row <select id="tag"></select></label>
+          <button id="sheet-btn" type="button" aria-pressed="false">Sheet</button>
+        </div>
+      </div>
+      <aside id="info" class="info" aria-label="Details and actions"></aside>
+    </div>
+
+    <section class="strip-wrap" aria-label="History">
+      <div class="strip-head"><h2>History</h2>
+        <button id="clear-history" type="button" class="ghost small" title="Forget finished runs in this browser (files stay on disk)">Clear</button></div>
+      <div id="strip" class="strip"></div>
+    </section>
+  </main>
 </div>
 
-<template id="tpl-empty-feed">
-  <div class="empty">
-    <div class="empty-art" aria-hidden="true"></div>
-    <p>Results appear here. Pick a tool on the left, set it up and press <b>Generate</b> (<kbd>⌘↵</kbd>).</p>
-  </div>
-</template>
-
+<script src="viewer.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

@@ -160,7 +160,14 @@
    "order": 2,
    "mode": 0,
    "properties": {
-    "Node name for S&R": "UNETLoader"
+    "Node name for S&R": "UNETLoader",
+    "models": [
+     {
+      "name": "z_image_turbo_bf16.safetensors",
+      "url": "https://huggingface.co/Comfy-Org/z_image_turbo/resolve/main/split_files/diffusion_models/z_image_turbo_bf16.safetensors",
+      "directory": "diffusion_models"
+     }
+    ]
    },
    "inputs": [
     {
@@ -265,7 +272,14 @@
    "order": 4,
    "mode": 0,
    "properties": {
-    "Node name for S&R": "CLIPLoader"
+    "Node name for S&R": "CLIPLoader",
+    "models": [
+     {
+      "name": "qwen_3_4b.safetensors",
+      "url": "https://huggingface.co/Comfy-Org/z_image_turbo/resolve/main/split_files/text_encoders/qwen_3_4b.safetensors",
+      "directory": "text_encoders"
+     }
+    ]
    },
    "inputs": [
     {
@@ -324,7 +338,14 @@
    "order": 5,
    "mode": 0,
    "properties": {
-    "Node name for S&R": "VAELoader"
+    "Node name for S&R": "VAELoader",
+    "models": [
+     {
+      "name": "ae.safetensors",
+      "url": "https://huggingface.co/Comfy-Org/z_image_turbo/resolve/main/split_files/vae/ae.safetensors",
+      "directory": "vae"
+     }
+    ]
    },
    "inputs": [
     {
@@ -693,7 +714,14 @@
    "order": 12,
    "mode": 0,
    "properties": {
-    "Node name for S&R": "LoadBackgroundRemovalModel"
+    "Node name for S&R": "LoadBackgroundRemovalModel",
+    "models": [
+     {
+      "name": "birefnet.safetensors",
+      "url": "https://huggingface.co/Comfy-Org/BiRefNet/resolve/main/background_removal/birefnet.safetensors",
+      "directory": "background_removal"
+     }
+    ]
    },
    "inputs": [
     {
@@ -1195,7 +1223,7 @@
   },
   "spritekiln": {
    "title": "HD 2D Art from Text (painted / cartoon, no pixels)",
-   "description": "Rayman-style painted cartoon characters, creatures, props, icons and VFX as clean transparent PNGs."
+   "description": "Painted and cartoon characters, creatures, props, icons and VFX as clean transparent PNGs."
   }
  },
  "version": 0.4

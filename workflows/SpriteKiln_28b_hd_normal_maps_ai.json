@@ -186,7 +186,14 @@
    "order": 4,
    "mode": 0,
    "properties": {
-    "Node name for S&R": "LoadMoGeModel"
+    "Node name for S&R": "LoadMoGeModel",
+    "models": [
+     {
+      "name": "moge_2_vitl_normal_fp16.safetensors",
+      "url": "https://huggingface.co/Comfy-Org/MoGe/resolve/main/geometry_estimation/moge_2_vitl_normal_fp16.safetensors",
+      "directory": "geometry_estimation"
+     }
+    ]
    },
    "inputs": [
     {

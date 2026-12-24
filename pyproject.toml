@@ -1,0 +1,19 @@
+[project]
+name = "spritekiln"
+description = "Local 2D game-art generation: pixel art and HD sprites, 8-direction rotations, animations, spritesheets, tilesets, rig parts and normal maps, with 30 ready-made workflows."
+version = "1.0.0"
+license = { file = "LICENSE" }
+requires-python = ">=3.9"
+# numpy, scipy, Pillow and torch all ship with ComfyUI
+dependencies = []
+
+[project.urls]
+Repository = "https://github.com/brunocpf/spritekiln"
+Documentation = "https://github.com/brunocpf/spritekiln#readme"
+"Bug Tracker" = "https://github.com/brunocpf/spritekiln/issues"
+
+[tool.comfy]
+# Fill in your publisher id from https://registry.comfy.org before running `comfy node publish`.
+PublisherId = ""
+DisplayName = "SpriteKiln"
+requires-comfyui = ">=0.41.0"

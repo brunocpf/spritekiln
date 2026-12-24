@@ -134,6 +134,39 @@ def test_refine_background_holes_halo_shadow():
     assert a[80, 70] == 1, "body removed"
 
 
+def _standing_figure(boot, backdrop=(255, 255, 255)):
+    """128 px figure: blue body, two legs ending in boots at the very bottom."""
+    img = np.full((128, 128, 3), backdrop, np.uint8)
+    img[20:90, 40:88] = (40, 60, 160)
+    for x in (42, 70):
+        img[90:104, x:x + 16] = (40, 60, 160)
+        img[104:116, x - 2:x + 18] = boot
+    return img
+
+
+def test_shadow_removal_keeps_grey_boots():
+    for boot in ((60, 62, 66), (110, 112, 116), (150, 152, 156)):      # iron, stone, light steel
+        for backdrop in ((255, 255, 255), (128, 128, 128)):
+            if abs(boot[0] - backdrop[0]) < 25:                         # same colour as the backdrop: keyed out
+                continue
+            a = core.refine_background(_standing_figure(boot, backdrop), None, 0.08)
+            assert a[105:115, 45:55].all() and a[105:115, 74:84].all(), "boots %s on %s removed" % (boot, backdrop)
+
+
+def test_shadow_removal_still_drops_an_ellipse_under_dark_boots():
+    yy, xx = np.mgrid[:128, :128]
+    r = ((xx - 64) / 44.0) ** 2 + ((yy - 115) / 8.0) ** 2
+    img = np.full((128, 128, 3), 255, np.uint8)
+    soft = r < 1
+    img[soft] = (165 + 50 * r[soft]).astype(np.uint8)[:, None]          # soft edge
+    fig = _standing_figure((60, 62, 66))
+    body = (fig != 255).any(-1)
+    img[body] = fig[body]
+    a = core.refine_background(img, None, 0.08)
+    assert a[117:121, 64].sum() == 0 and a[115, 24] == 0 and a[115, 104] == 0, "shadow kept"
+    assert a[105:115, 45:55].all() and a[105:115, 74:84].all(), "boots removed"
+
+
 def test_refine_background_keeps_teeth_when_mask_says_foreground():
     img = np.full((400, 400, 3), 255, np.uint8)
     img[40:380, 100:300] = (230, 170, 120)                 # character
