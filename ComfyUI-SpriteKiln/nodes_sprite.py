@@ -221,7 +221,7 @@ def _gif_frames(frames, scales=(1,)):
     lab = core.srgb_to_oklab(pal)
     flat_pal = np.zeros((256, 3), np.uint8)
     flat_pal[:len(pal)] = pal
-    out = {scale: [] for scale in scales}
+    out = {scale: [] for scale in scales}      # keys, so a scale listed twice is still made once
     for rgb, a in frames:
         packed = rgb.reshape(-1, 3).astype(np.uint32) @ np.array([65536, 256, 1], np.uint32)
         uniq, inverse = np.unique(packed, return_inverse=True)
@@ -229,7 +229,7 @@ def _gif_frames(frames, scales=(1,)):
         idx = core.nearest_index(core.srgb_to_oklab(colors), lab).astype(np.uint8)[inverse].reshape(rgb.shape[:2])
         if a is not None:
             idx[a < 0.5] = 255
-        for scale in scales:
+        for scale in out:
             im = Image.fromarray(np.repeat(np.repeat(idx, scale, 0), scale, 1), "P")
             im.putpalette(flat_pal.reshape(-1).tolist())
             out[scale].append(im)

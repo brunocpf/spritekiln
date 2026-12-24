@@ -61,6 +61,37 @@ def test_repo_root_loads_as_custom_node():
         assert "spritekiln_example_sprite.png" in os.listdir(inputs), "example images reach the input folder"
 
 
+def test_saved_animation_has_every_frame_once():
+    import numpy as np
+    import torch
+    from PIL import Image
+    with tempfile.TemporaryDirectory() as out:
+        stub = types.ModuleType("folder_paths")
+        stub.get_input_directory = stub.get_output_directory = stub.get_temp_directory = lambda: out
+        stub.get_save_image_path = lambda prefix, folder, w, h: (out, prefix, 1, "", prefix)
+        before = sys.modules.get("folder_paths")
+        sys.modules["folder_paths"] = stub
+        try:
+            pack = load("ComfyUI-SpriteKiln/__init__.py", "sk_save_test", package=True)
+            frames = torch.ones(3, 8, 8, 4)
+            for i in range(3):
+                frames[i, :, :, :3] = torch.tensor([i / 2, 0.5, 0.25])
+            for upscale in (1, 4):
+                pack.NODE_CLASS_MAPPINGS["SK_SavePixelArt"]().run(frames, "a%d" % upscale, upscale, True, 8.0, 0)
+        finally:
+            sys.modules.pop("folder_paths")
+            if before:
+                sys.modules["folder_paths"] = before
+        for name, side in (("a1_00001.gif", 8), ("a4_00001.gif", 8), ("a4_00001_x4.gif", 32)):
+            with Image.open(os.path.join(out, name)) as im:
+                assert (im.n_frames, im.size) == (3, (side, side)), (name, im.n_frames, im.size)
+                for i in range(3):
+                    im.seek(i)
+                    assert im.info["duration"] in (120, 130), (name, i, im.info["duration"])   # 8 fps in 1/100 s
+                    want = np.round(np.array([i / 2, 0.5, 0.25]) * 255)
+                    assert abs(np.array(im.convert("RGB")).astype(int) - want).max() <= 1, (name, i)
+
+
 def test_template_folder_holds_only_workflows():
     # ComfyUI lists every workflows/*.json as a template, and serves only the first folder it finds
     for f in glob.glob(os.path.join(ROOT, "workflows", "*.json")):

@@ -1275,7 +1275,7 @@ async function addParts(box, it) {
 // ---- the running job, on top of the stage ----
 function paintRun(j) {
   const box = $("#run-panel");
-  const live = j && active(j) && state.view === "result";
+  const live = j && active(j) && state.view === "result" && !state.sel.key;   // a finished stage was picked: show that
   box.hidden = !live;
   if (!live) return;
   if (box._pid !== j.pid) {

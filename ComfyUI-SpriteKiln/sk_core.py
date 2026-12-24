@@ -614,18 +614,21 @@ def refine_background(rgb, fg_mask=None, tolerance=0.08, hole_frac=0.01, fringe=
                 & (L < bgl[0] - 0.02) & (L > max(0.25, 0.5 * bgl[0])))
         lbl, n = ndimage.label(cand)
         touching = np.unique(lbl[ndimage.binary_dilation(~fg) & cand]) if n else ()
+        boxes = ndimage.find_objects(lbl) if n else ()
+        standing = fg.copy()
         for k in touching:
             if k == 0:
                 continue
-            part = lbl == k
-            py, px = np.where(part)
-            width, height = px.max() - px.min() + 1, py.max() - py.min() + 1
+            rows, columns = boxes[k - 1]
+            box = (slice(max(rows.start - 1, 0), rows.stop), columns)      # one row more: what stands on the patch
+            part = lbl[box] == k
+            width, height = columns.stop - columns.start, rows.stop - rows.start
             above = np.zeros_like(part)
             above[:-1] = part[1:]
-            feet = np.where((above & fg & ~part).any(0))[0]      # columns where the figure rests on it
+            feet = np.where((above & standing[box] & ~part).any(0))[0]      # columns where the figure rests on it
             stance = feet[-1] - feet[0] + 1 if len(feet) else 0
             if width >= 2.5 * height and width >= 1.1 * stance:
-                fg &= ~part
+                fg[box] &= ~part
     # drop tiny floating islands left behind
     lbl, n = ndimage.label(fg)
     if n > 1:
