@@ -3,19 +3,52 @@
 
 // ---- constants -------------------------------------------------------------------------------
 const GROUPS = [
-  ["Generate", ["01", "02", "03", "19"]],
-  ["Edit", ["04", "05", "21"]],
-  ["Rotate & views", ["06", "07", "08"]],
-  ["Sheets & animation", ["09", "09b", "10", "11", "16", "17", "18"]],
+  ["Create", ["01", "02", "03"]],
+  ["Edit", ["04", "05", "14", "21"]],
+  ["Directions", ["06", "07", "08"]],
+  ["Animate", ["10", "11", "19", "16", "09", "09b", "17", "18", "15"]],
   ["Tiles", ["12", "13", "20"]],
-  ["Tools", ["14", "15"]],
   ["HD 2D art", ["22", "23", "24", "25", "26"]],
-  ["Rigging", ["27"]],
-  ["Lighting", ["28", "28b"]],
+  ["Rigging and lighting", ["27", "28", "28b"]],
 ];
+// number -> [name, what it does]; the workflow's own title is used for anything not listed
+const TOOLS = {
+  "01": ["Text to sprite", "Describe a character, item or scene and get real pixel art at the exact size you ask for."],
+  "02": ["Image to pixel art", "Turn any picture into pixel art, by direct conversion or an AI redraw."],
+  "03": ["Match a style", "Draw a new subject in the style of a reference sprite."],
+  "04": ["Edit a sprite", "Say what to change. A second picture can serve as a reference."],
+  "05": ["Change an area", "Redraw one area of a sprite and keep every other pixel."],
+  "06": ["Rotate", "Turn a sprite to face 4 or 8 directions."],
+  "07": ["Rotate, high quality", "Slower turnarounds with a model trained on camera angles."],
+  "08": ["Object, 4 views", "Isometric, side and top-down views of one object."],
+  "09": ["Walk cycle from text", "Describe a character and get a 4-direction walking sheet."],
+  "09b": ["Walk cycle from image", "Your character as a 4-direction walking sheet."],
+  "10": ["Animate", "Pick an action or describe one, and the sprite performs it."],
+  "11": ["Animate, seamless loop", "Animations that end exactly where they began."],
+  "12": ["Seamless texture", "Pixel tiles that repeat without a seam."],
+  "13": ["Autotile tileset", "Two terrains combined into 16-tile and 47-tile sets."],
+  "14": ["Fix fake pixel art", "Snap blurry AI pixel art to a true grid, then reduce or swap colours."],
+  "15": ["Sheet to GIF / JSON", "Slice a spritesheet and export GIF, APNG and Aseprite JSON."],
+  "16": ["Animate, 8 directions", "One sprite, one action, animated facing every direction."],
+  "17": ["Between two poses", "Fill in the frames between a first and a last pose."],
+  "18": ["Equipment layer", "Gear for an existing animation, as a transparent layer that lines up."],
+  "19": ["Animation from text", "Describe a character or effect and its motion. No sprite needed."],
+  "20": ["Animated tile", "Water, lava or grass that moves and still tiles."],
+  "21": ["Recolour and upscale", "Colour ramps, palette swaps, hue shifts and Scale2x."],
+  "22": ["HD art from text", "Painted or cartoon 2D art with a clean transparent background."],
+  "23": ["Edit HD art", "Change outfits, props, colours or poses."],
+  "24": ["Rotate HD art", "Turnarounds of painted characters."],
+  "25": ["Animate HD art", "Actions for painted or cartoon characters."],
+  "26": ["Textures and parallax", "Painted tiling textures and looping backgrounds."],
+  "27": ["Split for rigging", "Cut a character into layered parts for Spine, DragonBones or Godot."],
+  "28": ["Normal map", "Lets engine lights shade your sprite."],
+  "28b": ["Normal map, AI shape", "Normal maps for painted art, using estimated 3D shape."],
+};
+const toolName = (id, title) => TOOLS[wfNum(id)]?.[0] || title || id;
+const MOD = /Mac|iP(hone|ad)/.test(navigator.platform) ? "⌘" : "Ctrl+";
 // smooth (non-pixel) art: no pixelated rendering, no pixel zoom
-const HD_GROUPS = new Set(["HD 2D art", "Rigging"]);
-const isHD = id => /_hd_/.test(id || "") || GROUPS.some(([g, nums]) => HD_GROUPS.has(g) && nums.includes(wfNum(id || "")));
+const HD_TOOLS = new Set(["22", "23", "24", "25", "26", "27", "28b"]);
+const isHD = id => HD_TOOLS.has(wfNum(id || ""));
 const SAMPLERS = new Set(["KSampler", "KSamplerAdvanced", "SamplerCustomAdvanced"]);
 const NODE_LABELS = {
   SK_StylePreset: "Style", SK_AnimationPreset: "Animation", SK_DirectionPrompts: "Directions",
@@ -130,22 +163,27 @@ const state = {
   graphs: {},             // id -> api graph (latest fetched)
   wf: null,               // { id, meta, api, model }
   jobs: store.get("sk.jobs", []),
-  zoom: store.get("sk.zoom", 0),
-  checker: store.get("sk.checker", true),
-  pendingImage: null,     // image name to drop into the next workflow's first LoadImage (Send to…)
+  sel: null,              // { pid, key } the history item on the stage
+  view: "result",         // "input" | "result"
+  inputIndex: 0,
+  online: undefined,      // is ComfyUI answering
+  pendingImage: null,     // { name, layout } for the next workflow's first LoadImage (next steps)
+  pendingValues: null,    // { input: value } for the next form (starter ideas)
   queueRemaining: null,
   activeDrop: null,
 };
 const objInfo = {};
 
 async function loadObjInfo(classes, force = []) {
-  const fetchInfo = async c => { try { return (await getJSON("/object_info/" + encodeURIComponent(c)))[c] || null; } catch { return null; } };
+  // null = ComfyUI does not have this node; a failed request is not cached, so it is asked again later
+  const fetchInfo = async c => { try { return (await getJSON("/object_info/" + encodeURIComponent(c)))[c] || null; } catch { return undefined; } };
   await Promise.all([...new Set(classes)].filter(c => !(c in objInfo) || force.includes(c)).map(async c => {
     // a server still on the other prefix knows the node under its alias
     let info = await fetchInfo(c);
     if (!info && /^(SK|PF)_/.test(c)) info = await fetchInfo(c.replace(/^(SK|PF)_/, m => (m === "SK_" ? "PF_" : "SK_")));
+    if (info === undefined) return;
     objInfo[c] = info;
-    objInfo[canon(c)] ??= info;
+    if (info) objInfo[canon(c)] = info;
   }));
 }
 function inputSpec(cls, name) {
@@ -284,6 +322,7 @@ function fieldWidget(f, onChange) {
 
   if (spec.type === "COMBO") {
     const opts = spec.options.slice();
+    wide = opts.some(v => String(v).length > 18);
     if (!opts.includes(f.value)) opts.unshift(f.value);
     input = el("select", { id }, opts.map(v => el("option", { value: String(v), text: String(v) + (spec.options.includes(v) ? "" : " (not installed)") })));
     get = () => { const v = input.value; return spec.options.find(x => String(x) === v) ?? v; };
@@ -388,7 +427,7 @@ function imageWidget(f, onChange) {
   };
   const drop = el("div", { class: "drop", tabindex: "0", role: "button", "aria-label": `${f.label}: click, drop or paste an image` },
     el("div", { class: "thumb" }, thumb),
-    el("div", { class: "meta" }, name, el("span", { text: "Click, drop or paste (⌘V) an image" }), " ", status, picker),
+    el("div", { class: "meta" }, name, el("span", { text: "Click, drop or paste an image" }), " ", status, picker),
     file);
   thumb.addEventListener("load", () => { status.textContent = `· ${thumb.naturalWidth}×${thumb.naturalHeight}`; });
   thumb.addEventListener("error", () => { status.textContent = "· not found in ComfyUI's input folder"; });
@@ -449,17 +488,13 @@ function renderNav() {
   const busy = new Set(state.jobs.filter(j => j.status === "queued" || j.status === "running").map(j => j.wf));
   const nav = $("#wf-nav");
   nav.replaceChildren(...groups.map(([name, ws]) => {
-    const items = ws.filter(w => !q || `${w.title} ${w.description} ${name}`.toLowerCase().includes(q));
+    const items = ws.filter(w => !q || `${wfNum(w.id)} ${(TOOLS[wfNum(w.id)] || []).join(" ")} ${w.title} ${w.description} ${name}`.toLowerCase().includes(q));
     if (!items.length) return null;
-    return el("div", { class: "nav-group" }, el("h3", { text: name }), items.map(w => {
-      const m = w.title.match(/^(.*?)\s*\(([^)]*)\)\s*$/);
-      return el("button", {
-        type: "button", class: "nav-item", title: w.description, "aria-current": state.wf?.id === w.id ? "true" : "false",
-        onclick: () => { location.hash = "#/" + w.id; },
-      }, el("span", { class: "num", text: wfNum(w.id) }),
-      el("span", {}, el("span", { class: "t", text: m ? m[1] : w.title }), m ? el("span", { class: "sub", text: m[2] }) : null),
-      busy.has(w.id) ? el("span", { class: "busy", title: "running" }) : null);
-    }));
+    return el("div", { class: "nav-group" }, el("h3", { text: name }), items.map(w => el("button", {
+      type: "button", class: "nav-item", title: `${wfNum(w.id)} · ${w.title}`, "aria-current": state.wf?.id === w.id ? "true" : null,
+      onclick: () => { location.hash = "#/" + w.id; toggleTools(false); },
+    }, el("span", { class: "t", text: toolName(w.id, w.title) }),
+    busy.has(w.id) ? el("span", { class: "busy", title: "Running" }) : el("span", { class: "num", text: wfNum(w.id) }))));
   }).filter(Boolean));
 }
 
@@ -467,6 +502,7 @@ function renderNav() {
 let saveTimer = null;
 function formState() { return store.get("sk.form." + state.wf.id, {}); }
 function saveForm() {
+  state.wf?.onSaved?.();
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => {
     const w = state.wf;
@@ -489,6 +525,12 @@ async function selectWorkflow(id, overrides = null) {
   state.wf = { id: meta.id, meta, api, model, widgets: [] };
   renderNav();
   renderForm(overrides);
+  $(".editor").scrollTop = 0;
+  // a tool that starts from a picture shows that picture; the others keep the last result in view
+  state.inputIndex = 0;
+  state.view = inputWidgets().length ? "input" : "result";
+  shown = "";
+  refreshStage();
 }
 
 function renderForm(overrides) {
@@ -501,26 +543,31 @@ function renderForm(overrides) {
     w.widgets.push(Object.assign(widget, { key: f.key, nid: f.nid, input: f.input, field: f }));
     return widget.elem;
   };
-  const onChange = () => saveForm();
+  const onChange = () => { saveForm(); formChanged(); };
   const fieldsGrid = fields => {
     const grid = el("div", { class: "grid2" });
-    for (const f of fields) grid.append(add(f, fieldWidget(f, onChange)));
+    for (const f of fields) {
+      if (f.input === "art_width") grid.append(sizeChips(f.nid, onChange));
+      grid.append(add(f, fieldWidget(f, onChange)));
+    }
     return grid;
   };
 
   $("#wf-head").replaceChildren(
-    el("h2", { text: w.meta.title }),
-    el("p", { text: w.meta.description || "", hidden: !w.meta.description }),
+    el("h2", { text: toolName(w.id, w.meta.title) }),
+    el("p", { text: TOOLS[wfNum(w.id)]?.[1] || w.meta.description || "" }),
     el("div", { class: "chips" },
-      el("span", { class: "chip" + (d.noAI ? "" : " ai"), text: d.noAI ? "No AI" : d.models.join(" + ") || "AI" }),
-      el("span", { class: "chip", title: "Typical time on this Mac", text: d.eta }),
-      el("span", { class: "chip", title: "Workflow file", text: w.id })));
+      el("span", { class: "chip" + (d.noAI ? "" : " ai"), text: d.noAI ? "No models needed" : d.models.join(" + ") || "AI" }),
+      etaChip(w.id, d.eta),
+      el("span", { class: "chip", title: `Workflow file: ${w.id}`, text: `Workflow ${wfNum(w.id)}` })));
+  const need = requirements(w.api);
+  if (need) $("#wf-head").append(need);
   const looks = lookPresets([...m.mainNodes, ...m.advNodes]);
   if (looks.btn) $("#wf-head").append(el("div", { class: "preset-head look-head" }, looks.btn), looks.panel);
 
   const parts = [];
   if (m.images.length) parts.push(el("fieldset", {}, el("legend", { text: m.images.length > 1 ? "Images" : "Image" }),
-    m.images.map(f => add(f, imageWidget(f, onChange)))));
+    m.images.map((f, i) => add(f, imageWidget(f, () => { saveForm(); state.view = "input"; state.inputIndex = i; refreshStage(); })))));
   if (m.prompts.length) parts.push(el("fieldset", {}, el("legend", { text: "Prompt" }), fieldsGrid(m.prompts)));
   // one preset menu per node (a node split into "X" and "X — more" gets it on its first section)
   const withPresets = new Set();
@@ -565,14 +612,47 @@ function renderForm(overrides) {
   if (!parts.length) parts.push(el("p", { class: "hint", text: "This workflow has no editable inputs." }));
   $("#wf-fields").replaceChildren(...parts);
   $("#wf-fields").classList.toggle("hd", isHD(w.id));
-  $("#run-btn").firstChild.textContent = d.noAI ? "Run " : "Generate ";
+  $("#run-label").textContent = d.noAI ? "Run" : "Generate";
+  $("#count-wrap").hidden = !m.seeds.length;
   setStatus("");
 
   if (state.pendingImage) {
-    const img = w.widgets.find(x => x.field.kind === "image");
-    if (img) { img.set(state.pendingImage); saveForm(); }
+    const img = w.widgets.find(x => x.field.kind === "image"), { name, layout } = state.pendingImage;
+    if (img) img.set(name);
+    for (const x of w.widgets) if (layout && x.field.cls === "SK_SliceSheet" && x.input in layout) x.set(layout[x.input]);
     state.pendingImage = null;
+    saveForm();
   }
+  if (state.pendingValues) {
+    for (const x of w.widgets) if (x.input in state.pendingValues) x.set(state.pendingValues[x.input]);
+    state.pendingValues = null;
+    saveForm();
+  }
+}
+
+/** Common sprite sizes as one click; the width and height fields below stay for anything else. */
+function sizeChips(nid, onChange) {
+  const field = n => state.wf.widgets.find(x => x.nid === nid && x.input === n);
+  const box = el("div", { class: "field wide size-chips", role: "group", "aria-label": "Sprite size" });
+  const paint = () => {
+    const w = field("art_width")?.get(), h = field("art_height")?.get();
+    for (const b of box.children) b.setAttribute("aria-pressed", String(w === h && w === Number(b.value)));
+  };
+  box.append(...[0, 16, 32, 48, 64, 96, 128].map(v => el("button", {
+    type: "button", class: "small", value: v, title: v ? `${v}×${v} pixels` : "The size that suits the chosen style", text: v || "Auto",
+    onclick: () => { field("art_width")?.set(v); field("art_height")?.set(v); onChange(); },
+  })));
+  state.wf.onSaved = paint;
+  queueMicrotask(paint);
+  return box;
+}
+
+/** Your own average once there is one, the README's measurements until then. */
+function etaChip(id, eta) {
+  const mine = state.jobs.filter(j => j.wf === id && j.status === "success" && j.started && j.finished).slice(0, 5);
+  if (!mine.length) return el("span", { class: "chip", title: "Measured on an Apple M5 Pro; yours will differ", text: eta });
+  const ms = mine.reduce((a, j) => a + j.finished - j.started, 0) / mine.length;
+  return el("span", { class: "chip", title: `Average of your last ${plural(mine.length, "run")}`, text: `about ${ms < 1000 ? "1 s" : fmtTime(ms)}` });
 }
 
 // ---- presets: section settings reusable in every tool that has the same section type -------------
@@ -754,11 +834,11 @@ function seedWidget(m, saved, onChange) {
   if (!m.seeds.length) return { elem: null, get: () => null, random: () => false, set() {} };
   let random = saved.seedRandom ?? true;
   const num = el("input", { id: "f-seed", type: "number", min: 0, step: 1, value: saved.seed ?? m.seeds[0].value });
-  const dice = el("button", { type: "button", title: "New random seed", text: "🎲", onclick: () => { num.value = randSeed(); onChange(); } });
+  const dice = el("button", { type: "button", title: "New random seed", text: "New", onclick: () => { num.value = randSeed(); onChange(); } });
   const lock = el("button", { type: "button", class: "toggle-btn", "aria-pressed": String(!random) });
   const paint = () => {
     lock.setAttribute("aria-pressed", String(!random));
-    lock.textContent = random ? "Random each run" : "🔒 Locked";
+    lock.textContent = random ? "Random each run" : "Locked";
     lock.title = random ? "A new seed is drawn for every run (click to keep this seed)" : "This seed is reused (click to randomize every run)";
   };
   lock.addEventListener("click", () => { random = !random; paint(); onChange(); });
@@ -811,42 +891,58 @@ async function submit(ev) {
   submitting = true;
   const btn = $("#run-btn");
   btn.disabled = true;
+  const count = w.model.seeds.length ? Number($("#count").value) : 1;
   try {
     setStatus("Preparing…");
     await Promise.all(w.widgets.map(x => x.wait?.()));
-    const graph = structuredClone(w.api);
-    const values = {};
-    for (const x of w.widgets) { const v = x.get(); graph[x.nid].inputs[x.input] = v; values[x.key] = v; }
-    let seed = null;
-    if (w.model.seeds.length) {
-      if (w.seed.random()) w.seed.set(randSeed());
-      seed = w.seed.get();
-      for (const s of w.model.seeds) graph[s.nid].inputs[s.input] = seed;
+    let first = null;
+    for (let i = 0; i < count; i++) {
+      const job = await queueOne(w, i);
+      first ??= job;
+      state.jobs.unshift(job);
+      saveJobs();
     }
-    if (w.fps) { const f = w.fps.get(); for (const s of w.model.fps) graph[s.nid].inputs.fps = f; }
-    saveForm();
-    setStatus("Queueing…");
-    const res = await postJSON("/prompt", { prompt: graph, client_id: CLIENT_ID });
-    if (!res.ok || !res.data?.prompt_id) throw new Error(promptError(res.data, graph));
-    const titles = {};
-    for (const nid of Object.keys(graph)) titles[nid] = nodeLabel(graph, nid);
-    const job = {
-      pid: res.data.prompt_id, wf: w.id, wfTitle: w.meta.title, created: Date.now(), status: "queued",
-      seed, values, fps: w.fps?.get(), seedRandom: w.seed.random(), summary: summarize(w.model, values), titles,
-      total: Object.keys(graph).length, outputs: [], texts: [],
-    };
-    state.jobs.unshift(job);
-    saveJobs();
+    state.sel = { pid: first.pid, key: null };
+    state.view = "result";
     renderFeed();
     renderNav();
-    setStatus(`Queued (${job.pid.slice(0, 8)}). Progress is shown on the right.`);
+    setStatus(count > 1 ? `Queued ${count} variations.` : "Queued.");
+    if (matchMedia("(max-width: 1000px)").matches) $("#workspace").scrollIntoView({ block: "start" });
     poll();
   } catch (e) {
-    setStatus(e.message, true);
+    const need = missingFor(w.api);
+    setStatus(state.online === false ? "ComfyUI is not running. Start it and try again."
+      : need.nodes.length || need.models.length ? "This tool still needs the downloads listed at the top." : e.message, true);
+    renderFeed();
   } finally {
     submitting = false;
     btn.disabled = false;
   }
+}
+
+async function queueOne(w, i) {
+  const graph = structuredClone(w.api);
+  const values = {};
+  for (const x of w.widgets) { const v = x.get(); graph[x.nid].inputs[x.input] = v; values[x.key] = v; }
+  let seed = null;
+  if (w.model.seeds.length) {
+    if (w.seed.random()) w.seed.set(randSeed());
+    seed = w.seed.get() + (w.seed.random() ? 0 : i);   // locked seed: count up from it
+    for (const s of w.model.seeds) graph[s.nid].inputs[s.input] = seed;
+  }
+  if (w.fps) { const f = w.fps.get(); for (const s of w.model.fps) graph[s.nid].inputs.fps = f; }
+  saveForm();
+  const res = await postJSON("/prompt", { prompt: graph, client_id: CLIENT_ID });
+  if (!res.ok || !res.data?.prompt_id) throw new Error(promptError(res.data, graph));
+  // ComfyUI can accept a prompt but skip the outputs behind an invalid value: say so
+  const skipped = Object.keys(res.data.node_errors || {}).length ? "Some outputs were skipped." + promptError({ error: " ", node_errors: res.data.node_errors }, graph).trimEnd() : null;
+  const titles = {};
+  for (const nid of Object.keys(graph)) titles[nid] = nodeLabel(graph, nid);
+  return {
+    pid: res.data.prompt_id, wf: w.id, wfTitle: w.meta.title, created: Date.now(), status: "queued",
+    seed, values, fps: w.fps?.get(), seedRandom: w.seed.random(), summary: summarize(w.model, values), titles,
+    total: Object.keys(graph).length, outputs: [], texts: skipped ? [{ nid: "0", label: "Warning", text: skipped }] : [], skipped,
+  };
 }
 
 async function cancelJob(job) {
@@ -867,7 +963,7 @@ async function cancelJob(job) {
 // ---- job tracking (queue/history polling + websocket progress) ---------------------------------
 const active = j => j.status === "queued" || j.status === "running";
 const PERSIST = ["pid", "wf", "wfTitle", "created", "started", "finished", "status", "error", "seed", "values", "fps",
-  "seedRandom", "summary", "titles", "total", "outputs", "texts", "collapsed"];
+  "seedRandom", "summary", "titles", "total", "outputs", "texts", "skipped"];
 function saveJobs() {
   state.jobs = state.jobs.slice(0, 80);
   store.set("sk.jobs", state.jobs.map(j => Object.fromEntries(PERSIST.filter(k => k in j).map(k => [k, j[k]]))));
@@ -930,11 +1026,13 @@ function finishJob(j, entry) {
       + (tb ? "\n\n" + tb : "");
   } else if (intr) j.status = "cancelled";
   else j.status = "success";
+  if (j.preview) URL.revokeObjectURL(j.preview);
   delete j.node; delete j.step; delete j.max; delete j.preview;
+  if (state.sel?.pid === j.pid) setStatus(j.status === "success" ? `Finished in ${fmtDur(j.finished - (j.started || j.created))}.` : j.status === "error" ? "The run failed." : "Cancelled.", j.status === "error");
 }
 
 function collectOutputs(j, outputs) {
-  const imgs = [], texts = [];
+  const imgs = [], texts = j.skipped ? [{ nid: "0", label: "Warning", text: j.skipped }] : [];
   for (const nid of Object.keys(outputs).sort(byNumericId)) {
     const o = outputs[nid], label = j.titles?.[nid] || nid;
     for (const im of [...(o.images || []), ...(o.gifs || [])])
@@ -1006,229 +1104,260 @@ function onPreview(buf) {
   renderJob(wsJob);
 }
 
-// ---- results feed ----------------------------------------------------------------------------
-function renderFeed() {
-  const feed = $("#feed");
-  if (!state.jobs.length) { feed.replaceChildren($("#tpl-empty-feed").content.cloneNode(true)); return; }
-  feed.replaceChildren(...state.jobs.map((j, i) => {
-    if (j.collapsed == null && i >= 3 && !active(j)) j.collapsed = true;
-    return jobCard(j);
-  }));
+// ---- workspace: what the stage shows, details, next steps, history strip -----------------------------
+const NEXT_STEPS = {   // kind -> [tool number, button text, send the whole sheet instead of the current frame]
+  pixel: [["04", "Edit"], ["05", "Change an area"], ["06", "Rotate"], ["10", "Animate"], ["21", "Recolour"], ["28", "Normal map"]],
+  anim: [["28", "Normal map", true], ["18", "Add equipment", true], ["04", "Edit this frame"], ["06", "Rotate this frame"], ["10", "Animate this frame"]],
+  hd: [["23", "Edit"], ["24", "Rotate"], ["25", "Animate"], ["27", "Split for rigging"], ["28b", "Normal map"]],
+  hdanim: [["28", "Normal map", true], ["23", "Edit this frame"], ["25", "Animate this frame"]],
+};
+const jobOf = pid => state.jobs.find(j => j.pid === pid);
+const selJob = () => jobOf(state.sel?.pid);
+function selItem() {
+  const j = selJob();
+  if (!j) return null;
+  const items = itemsOf(j);
+  return items.find(i => i.key === state.sel.key) || items[0] || null;
+}
+const inputWidgets = () => (state.wf?.widgets || []).filter(x => x.field.kind === "image");
+
+function select(pid, key = null) {
+  state.sel = pid ? { pid, key } : null;
+  state.view = "result";
+  refreshStage();
+  renderStrip();
 }
 
-function jobCard(j) {
-  const card = el("article", { class: "job", id: "job-" + j.pid });
-  card._parts = {
-    head: el("div", { class: "job-head" }), progress: el("div", { class: "job-progress" }),
-    thumbs: el("div", { class: "thumbs" }), error: el("div"), body: el("div", { class: "job-body" }),
-  };
-  card.append(card._parts.head, card._parts.progress, card._parts.thumbs, card._parts.error, card._parts.body);
-  fillJob(card, j);
-  return card;
-}
-
-function renderJob(j) {
-  const card = document.getElementById("job-" + j.pid);
-  if (card) fillJob(card, j);
-  else renderFeed();
-}
-
-function fillJob(card, j) {
-  const p = card._parts;
-  card.classList.toggle("collapsed", !!j.collapsed);
-  const stateText = { queued: "queued", running: "running", success: "done", error: "error", cancelled: "cancelled" }[j.status];
-  const when = new Date(j.created).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
-  const dur = j.finished && j.started ? ` · took ${fmtDur(j.finished - j.started)}` : "";
-  p.head.replaceChildren(
-    el("div", {},
-      el("div", { class: "title" }, `${wfNum(j.wf)} · ${j.wfTitle} `, el("span", { class: "job-state " + j.status, text: stateText })),
-      el("div", { class: "sub", text: [j.summary, j.seed != null ? `seed ${j.seed}` : null, when + dur].filter(Boolean).join(" · ") })),
-    el("div", { class: "actions" },
-      active(j) ? el("button", { type: "button", class: "small danger", text: "Cancel", onclick: () => cancelJob(j) }) : null,
-      el("button", { type: "button", class: "small", text: "Reuse settings", title: "Load this run's settings into the form", onclick: () => reuse(j) }),
-      el("button", {
-        type: "button", class: "small ghost", text: j.collapsed ? "Show" : "Hide",
-        onclick: () => { j.collapsed = !j.collapsed; saveJobs(); fillJob(card, j); },
-      }),
-      active(j) ? null : el("button", {
-        type: "button", class: "small ghost", text: "✕", title: "Remove from history (files stay on disk)",
-        onclick: () => { state.jobs = state.jobs.filter(x => x !== j); saveJobs(); renderFeed(); },
-      })));
-  paintProgress(p.progress, j);
-  p.error.replaceChildren(...(j.error ? [el("div", { class: "job-error", text: j.error })] : []));
-
-  const sig = JSON.stringify([j.outputs?.length, j.texts?.length, j.collapsed, j.preview, j.status === "success"]);
-  if (card._sig === sig) return;
-  card._sig = sig;
-  const shown = (j.outputs || []).filter(o => o.type === "output");
-  p.thumbs.replaceChildren(...(j.collapsed ? shown.slice(0, 8).map(o => el("img", { src: viewUrl(o.filename, o.subfolder, o.type), alt: "", loading: "lazy", class: isHD(j.wf) ? "hd" : null })) : []));
-  if (j.collapsed) { p.body.replaceChildren(); return; }
-  p.body.replaceChildren(...outputsView(j));
-}
-
-function paintProgress(box, j) {
-  if (!active(j)) { box.replaceChildren(); return; }
-  const now = Date.now();
-  let text, frac = null;
-  if (j.status === "queued") {
-    text = j.ahead ? `Waiting in the ComfyUI queue — ${j.ahead} job${j.ahead > 1 ? "s" : ""} ahead` : "Waiting in the ComfyUI queue";
-    text += ` · ${fmtTime(now - j.created)}`;
-  } else {
-    const node = j.node ? (j.titles?.[j.node] || j.node) : null;
-    const done = j.done?.size || 0;
-    text = `Running${node ? ` · ${node}` : ""}${j.max ? ` · step ${j.step}/${j.max}` : ""} · ${fmtTime(now - (j.started || j.created))} elapsed`;
-    if (j.max) frac = j.step / j.max;
-    if (done && j.total) text += ` · node ${Math.min(done + 1, j.total)}/${j.total}`;
+let shown = "";   // what the stage currently holds, so progress events don't reload it
+function refreshStage(force = false) {
+  const inputs = inputWidgets(), j = selJob(), it = selItem();
+  if (state.view === "input" && !inputs.length) state.view = "result";
+  const input = state.view === "input";
+  $("#view-seg").hidden = !inputs.length;
+  for (const b of $("#view-seg").children) b.setAttribute("aria-pressed", String(b.dataset.view === state.view));
+  paintRun(j);
+  const w = inputs[Math.min(state.inputIndex, inputs.length - 1)];
+  const id = input ? `in:${state.wf.id}:${state.inputIndex}:${w.get()}` : it ? `out:${j.pid}:${it.key}` : j ? `job:${j.pid}:${j.status}` : "welcome";
+  $("#welcome").hidden = id !== "welcome";
+  if (id === shown && !force) return;
+  shown = id;
+  if (input) {
+    $("#ws-title").textContent = inputs.length > 1 ? w.field.label : "";
+    const [sub, fn] = splitPath(w.get());
+    Stage.showInput(viewUrl(fn, sub, "input"), { region: regionPicker(state.inputIndex), slice: sliceGrid(state.inputIndex), smooth: isHD(state.wf.id) });
+    return;
   }
-  const bar = el("div", { class: "bar" + (frac == null ? " indet" : "") }, el("i", { style: frac == null ? {} : { width: `${Math.round(frac * 100)}%` } }));
-  box.replaceChildren(el("div", { text }), bar);
-  if (j.preview) box.append(el("img", { class: "live-preview", src: j.preview, alt: "Live preview" }));
+  $("#ws-title").textContent = j ? toolName(j.wf, j.wfTitle) + (it ? ` · ${it.label}` : "") : "";
+  if (it) { Stage.showItem(it); return; }
+  Stage.clear();
+  const msg = $("#stage-msg");
+  msg.hidden = !j || active(j);
+  msg.textContent = !j ? "" : j.status === "error" ? "This run failed. The error is shown with its details."
+    : j.status === "cancelled" ? "This run was cancelled." : "This run saved no images.";
+  if (!j) renderWelcome();
+  renderInfo(null);
 }
 
-function outputsView(j) {
-  const out = [], finals = [], temps = [], hd = isHD(j.wf);
-  for (const o of j.outputs || []) (o.type === "output" ? finals : temps).push(o);
-  if (hd) {  // HD saves list only the sheet: add the animation (APNG keeps soft alpha) next to it
-    for (const o of finals.slice()) {
-      const b = o.filename.match(/^(.*_\d{5})_sheet_x\d+\.png$/)?.[1];
-      if (b && !finals.some(f => f.filename.startsWith(b) && /\.(gif|webp)$/i.test(f.filename)))
-        finals.splice(finals.indexOf(o) + 1, 0, { ...o, filename: `${b}.apng.png`, label: o.label + " (animated)", optional: true });
+/** The "Region to change" rectangle of the current tool, editable on the picture. */
+function regionPicker(index) {
+  const all = index === 0 ? state.wf.widgets.filter(x => x.field.cls === "SK_RegionMask") : [];
+  const f = n => all.find(x => x.input === n);
+  if (!f("x") || !f("width")) return null;
+  return {
+    get: () => ({ x: f("x").get(), y: f("y").get(), w: f("width").get(), h: f("height").get() }),
+    set: r => { f("x").set(r.x); f("y").set(r.y); f("width").set(r.w); f("height").set(r.h); saveForm(); },
+  };
+}
+function sliceGrid(index) {
+  const all = index === 0 ? state.wf.widgets.filter(x => x.field.cls === "SK_SliceSheet") : [];
+  const r = all.find(x => x.input === "rows"), c = all.find(x => x.input === "columns");
+  return r && c && r.get() * c.get() > 1 ? { rows: r.get(), columns: c.get() } : null;
+}
+function formChanged() {   // keep the area / slicing overlay in step with the numbers in the form
+  if (state.view !== "input" || !Stage.src) return;
+  if (Stage.slice || sliceGrid(state.inputIndex)) Stage.slice = sliceGrid(state.inputIndex);
+  Stage.layout();
+  refreshStage();
+}
+
+function copyBtn(label, getText) {
+  const b = el("button", { type: "button", class: "small", text: label });
+  b.addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText(getText()); b.textContent = "Copied"; } catch { b.textContent = "Copy blocked"; }
+    setTimeout(() => { b.textContent = label; }, 1500);
+  });
+  return b;
+}
+
+let infoToken = 0;
+async function renderInfo(src) {
+  const box = $("#info"), token = ++infoToken;
+  const input = state.view === "input", j = selJob(), it = input ? null : selItem();
+  const parts = [];
+  if (input) {
+    const inputs = inputWidgets();
+    if (inputs.length > 1) parts.push(el("div", { class: "seg wrap" }, inputs.map((w, i) => el("button", {
+      type: "button", text: w.field.label, "aria-pressed": String(i === state.inputIndex), onclick: () => { state.inputIndex = i; refreshStage(); },
+    }))));
+    if (Stage.region) parts.push(el("p", { class: "callout", text: "Drag on the picture to choose the area to change. Everything outside it stays exactly the same." }));
+    if (Stage.slice && src) {
+      const cw = src.w / Stage.slice.columns, ch = src.h / Stage.slice.rows, ok = Number.isInteger(cw) && Number.isInteger(ch);
+      parts.push(el("p", { class: "callout" + (ok ? "" : " bad"), text: ok ? `Each frame is ${cw}×${ch} px.`
+        : `${src.w}×${src.h} does not divide evenly into ${Stage.slice.columns}×${Stage.slice.rows} cells. Check rows and columns.` }));
     }
   }
-  if (finals.length) out.push(el("div", { class: "outputs" }, finals.map(o => outCard(o, true, hd))));
-  else if (j.status === "success") out.push(el("p", { class: "hint", text: "This run produced no saved images." }));
-  for (const t of j.texts || []) out.push(el("div", { class: "out-text" }, el("b", { text: t.label }), t.text));
-  if (temps.length) {
-    out.push(el("div", { class: "section-label", text: "Intermediate previews" }));
-    out.push(el("div", { class: "outputs" }, temps.map(o => outCard(o, false, hd))));
+  if (src) {
+    const n = src.frames.length;
+    parts.push(el("dl", { class: "facts" },
+      el("dt", { text: "Size" }), el("dd", { text: `${src.w}×${src.h} px` }),
+      n > 1 ? [el("dt", { text: "Frames" }), el("dd", { text: src.tags.length > 1 ? `${n} in ${src.tags.length} rows` : n })] : null,
+      j && !input && j.seed != null ? [el("dt", { text: "Seed" }), el("dd", { text: j.seed })] : null,
+      j && !input && j.finished && j.started ? [el("dt", { text: "Took" }), el("dd", { text: fmtDur(j.finished - j.started) })] : null));
+    const pal = Stage.colors();
+    if (pal?.list?.length) parts.push(el("section", {}, el("h3", {}, `${pal.count} colours`, copyBtn("Copy hex", () => pal.list.join(" "))),
+      el("div", { class: "swatches" }, pal.list.map(c => el("span", { style: { background: c }, title: c })))));
+    else if (pal && !input) parts.push(el("p", { class: "hint", text: `${pal.count} colours` }));
   }
-  applyZoom(out);
-  return out;
+  if (it && src) {
+    parts.push(el("section", {}, el("h3", { text: "Next step" }), nextSteps(it)));
+    const dl = el("div", { class: "dl" });
+    parts.push(el("section", {}, el("h3", { text: "Download" }), dl));
+    itemFiles(it).then(fs => { if (token === infoToken) dl.replaceChildren(...fs.map(f => el("a", { href: f.url, download: f.name, text: f.text, title: f.name }))); });
+    if (it.kind === "parts") { const p = el("div", { class: "parts" }); parts.push(p); addParts(p, it); }
+  }
+  if (j && !input) {
+    if (j.error) parts.unshift(el("div", { class: "job-error", text: j.error }));
+    for (const t of j.texts || []) parts.push(el("details", { class: "out-text", open: t.label === "Warning" }, el("summary", { text: t.label }), t.text));
+    parts.push(el("section", { class: "run-actions" }, j.summary ? el("p", { class: "hint", text: j.summary }) : null,
+      el("button", { type: "button", class: "small", text: "Reuse these settings", onclick: () => reuse(j) }),
+      active(j) ? null : el("button", { type: "button", class: "small ghost", text: "Remove from history", title: "Files stay on disk", onclick: () => {
+        state.jobs = state.jobs.filter(x => x !== j); saveJobs(); state.sel = null; select(state.jobs[0]?.pid);
+      } })));
+  }
+  box.replaceChildren(...parts);
 }
 
-const SCALE_RE = /_x(\d+)\.(?:png|gif|webp)$/i;
-function outCard(o, final, hd = false) {
-  const src = viewUrl(o.filename, o.subfolder, o.type);
-  const factor = hd ? 1 : Number((o.filename.match(SCALE_RE) || [])[1] || 1);
-  const img = el("img", { src, alt: o.label, loading: "lazy", draggable: "true", class: hd ? "hd" : null });
-  img.dataset.factor = factor;
-  img.dataset.zoomable = final && !hd ? "1" : "0";
-  const dim = el("span", { class: "dim" });
-  const dl = el("div", { class: "dl" }, el("a", { href: src, download: o.filename, text: "⤓ " + fileKind(o.filename) }));
-  const parts = isPartsComposite(o) ? el("div", { class: "parts" }) : null;
-  const card = el("div", { class: "out-card" + (parts ? " wide" : "") });
-  img.addEventListener("load", () => {
-    const w = Math.round(img.naturalWidth / factor), h = Math.round(img.naturalHeight / factor);
-    dim.textContent = factor > 1 ? ` ${w}×${h} (shown file ${factor}×)` : ` ${w}×${h}`;
-    if (w > 512 || h > 512) img.dataset.zoomable = "0";
-    if (!hd && w < 200 && h < 200) img.classList.add("small");
-    zoomImg(img);
-  });
-  img.addEventListener("error", () => { if (o.optional) card.remove(); });
-  if (final && parts) addParts(dl, parts, o);
-  else if (final) addRelated(dl, o);
-  const cap = el("div", { class: "cap" }, el("span", { class: "name", text: o.label }), dim,
-    el("div", { class: "dim", text: (o.subfolder ? o.subfolder + "/" : "") + o.filename }), dl, parts,
-    final && /\.png$/i.test(o.filename) && !o.optional ? sendTo(o) : null);
-  card.append(el("div", { class: "pic" }, img), cap);
-  return card;
+function nextSteps(it) {
+  const list = NEXT_STEPS[(it.hd ? "hd" : it.kind === "anim" ? "" : "pixel") + (it.kind === "anim" ? "anim" : "")] || [];
+  const known = list.map(([num, text, whole]) => ({ w: state.workflows.find(w => wfNum(w.id) === num), text, whole })).filter(x => x.w && !(x.text === "Normal map" && x.w.id === selJob()?.wf));
+  const targets = state.workflows.filter(w => Object.values(state.graphs[w.id] || {}).some(n => n.class_type === "LoadImage"));
+  const sel = el("select", { "aria-label": "Use in another tool" }, el("option", { value: "", text: "Another tool…" }),
+    targets.map(w => el("option", { value: w.id, text: toolName(w.id, w.title) })));
+  sel.addEventListener("change", () => { if (sel.value) sendTo(sel.value, false); });
+  return el("div", { class: "next" }, known.map(x => el("button", { type: "button", class: "small", text: x.text, title: toolName(x.w.id, x.w.title), onclick: () => sendTo(x.w.id, x.whole) })), sel);
+}
+async function sendTo(id, whole) {
+  try {
+    const it = selItem();
+    // an untouched single sprite goes over as the file itself (keeps soft alpha exact)
+    const blob = it.kind === "still" && it.factor === 1 ? await (await fetch(viewUrl(it.out.filename, it.subfolder, it.type))).blob() : await Stage.blob(whole);
+    if (!blob) throw new Error("this file cannot be sent; download it instead");
+    const name = `${(it.base || "image").split("/").pop()}${it.kind === "anim" ? whole ? "_sheet" : `_f${Stage.frame}` : ""}.png`;
+    // slicing a sheet needs its layout: hand it over with the picture
+    const s = Stage.src, layout = whole && s.frames.length > 1 ? { columns: Math.round(s.img.naturalWidth / s.w), rows: Math.round(s.img.naturalHeight / s.h) } : null;
+    state.pendingImage = { name: await uploadBlob(new File([blob], name, { type: "image/png" }), name), layout };
+    if (location.hash === "#/" + id) await selectWorkflow(id); else location.hash = "#/" + id;
+  } catch (e) { setStatus("Could not send the image: " + e.message, true); }
 }
 
 // SK_SaveParts: <folder>_NNN/ with composite.png, parts.json, NN_<part>.png and cropped/NN_<part>.png
-const isPartsComposite = o => o.filename === "composite.png" && o.type === "output";
-async function addParts(dl, box, o) {
+async function addParts(box, it) {
   let meta;
-  try { meta = await getJSON(viewUrl("parts.json", o.subfolder)); } catch { return; }
-  dl.append(el("a", { href: viewUrl("parts.json", o.subfolder), download: "parts.json", text: "⤓ parts.json" }));
+  try { meta = await getJSON(viewUrl("parts.json", it.subfolder)); } catch { return; }
   box.append(...(meta.parts || []).map(p => {
-    const full = viewUrl(p.file, o.subfolder), crop = viewUrl(p.file, o.subfolder + "/cropped");
+    const full = viewUrl(p.file, it.subfolder), crop = viewUrl(p.file, it.subfolder + "/cropped");
     return el("figure", { title: `${p.name} · ${p.w}×${p.h} at ${p.x},${p.y} · z ${p.z}` },
-      el("img", { src: crop, alt: p.name, loading: "lazy", class: "hd" }),
-      el("figcaption", {}, el("span", { text: p.name }),
-        el("a", { href: full, download: p.file, text: "⤓ layer" }), " ",
-        el("a", { href: crop, download: p.file, text: "⤓ cropped" })));
+      el("img", { src: crop, alt: p.name, loading: "lazy" }),
+      el("figcaption", {}, el("span", { text: p.name }), el("a", { href: full, download: p.file, text: "layer" }), el("a", { href: crop, download: p.file, text: "cropped" })));
   }));
 }
 
-function fileKind(fn) {
-  const s = fn.match(/_x(\d+)(?:\.apng)?\.\w+$/)?.[1];
-  if (/\.apng\.png$/i.test(fn)) return "APNG" + (s ? ` ${s}×` : " 1×");
-  if (/_sheet\.json$/i.test(fn)) return "Aseprite JSON";
-  if (/_sheet(_x\d+)?\.png$/i.test(fn)) return "sheet PNG" + (s ? ` ${s}×` : " 1×");
-  const ext = fn.split(".").pop().toUpperCase();
-  return ext + (s ? ` ${s}×` : ext === "GIF" || ext === "PNG" ? " 1×" : "");
+// ---- the running job, on top of the stage ----
+function paintRun(j) {
+  const box = $("#run-panel");
+  const live = j && active(j) && state.view === "result";
+  box.hidden = !live;
+  if (!live) return;
+  if (box._pid !== j.pid) {
+    box._pid = j.pid;
+    box.replaceChildren(el("img", { class: "live-preview", alt: "Live preview", hidden: true }), el("div", { class: "run-row" },
+      el("span", { class: "run-text", id: "run-text" }), el("button", { type: "button", class: "small danger", text: "Cancel", onclick: () => cancelJob(j) })),
+    el("progress", { "aria-labelledby": "run-text" }));
+  }
+  const now = Date.now(), bar = $("progress", box), img = $("img", box);
+  let text;
+  if (j.status === "queued") text = `Waiting${j.ahead ? `, ${j.ahead} job${j.ahead > 1 ? "s" : ""} ahead` : " in the queue"} · ${fmtTime(now - j.created)}`;
+  else text = [j.node ? j.titles?.[j.node] || j.node : "Starting", j.max > 1 ? `step ${j.step} of ${j.max}` : null, fmtTime(now - (j.started || j.created))].filter(Boolean).join(" · ");
+  $(".run-text", box).textContent = text;
+  const f = progressOf(j);
+  if (f == null) bar.removeAttribute("value"); else bar.value = f;
+  img.hidden = !j.preview;
+  if (j.preview && img.getAttribute("src") !== j.preview) img.src = j.preview;
+}
+/** 0…1 over all nodes, counting the sampler step inside the current one; null while unknown. */
+function progressOf(j) {
+  if (j.status !== "running" || !j.total) return null;
+  return Math.min(0.99, ((j.done?.size || 0) + (j.max ? j.step / j.max : 0)) / j.total);
+}
+function paintTitle() {
+  const j = state.jobs.find(x => x.status === "running"), f = j && progressOf(j);
+  document.title = (f != null ? `${Math.round(f * 100)}% · ` : "") + "SpriteKiln";
 }
 
-// Files SK_SavePixelArt writes next to the ones it lists in the UI.
-function relatedFiles(fn) {
-  let m = fn.match(/^(.*_\d{5})_sheet_x(\d+)\.png$/);
-  if (m) {
-    const [, b, s] = m;
-    return [`${b}_sheet.png`, `${b}_sheet.json`, `${b}.gif`, `${b}.apng.png`]
-      .concat(s === "1" ? [] : [`${b}_x${s}.gif`, `${b}_x${s}.apng.png`]);
-  }
-  m = fn.match(/^(.*_\d{5}(?:_\d{2})?)_x\d+\.png$/);
-  if (m) return [`${m[1]}.png`];
-  return [];
+// ---- history strip ----
+function renderStrip() {
+  const strip = $("#strip");
+  $("#clear-history").hidden = !state.jobs.some(j => !active(j));
+  if (!state.jobs.length) { strip.replaceChildren(el("p", { class: "hint", text: "Finished sprites collect here." })); return; }
+  strip.replaceChildren(...state.jobs.map(j => {
+    const g = el("div", { class: "strip-job", id: "job-" + j.pid });
+    fillStrip(g, j);
+    return g;
+  }));
 }
-const existsCache = new Map();
-function fileExists(url) {
-  if (!existsCache.has(url)) existsCache.set(url, fetch(url, { method: "HEAD" }).then(r => r.ok).catch(() => false));
-  return existsCache.get(url);
-}
-async function addRelated(dl, o) {
-  for (const fn of relatedFiles(o.filename)) {
-    const url = viewUrl(fn, o.subfolder, "output");
-    if (await fileExists(url)) dl.append(el("a", { href: url, download: fn, text: "⤓ " + fileKind(fn) }));
-  }
-}
-async function nativeSource(o) {
-  for (const fn of relatedFiles(o.filename).filter(f => f.endsWith(".png") && !f.endsWith(".apng.png"))) {
-    const url = viewUrl(fn, o.subfolder, "output");
-    if (await fileExists(url)) return { url, fn };
-  }
-  return { url: viewUrl(o.filename, o.subfolder, o.type), fn: o.filename };
-}
-
-function sendTo(o) {
-  const targets = state.workflows.filter(w => Object.values(state.graphs[w.id] || {}).some(n => n.class_type === "LoadImage"));
-  if (!targets.length) return null;
-  const sel = el("select", { "aria-label": "Use this image as the input of another tool" },
-    el("option", { value: "", text: "Use as input in…" }),
-    targets.map(w => el("option", { value: w.id, text: `${wfNum(w.id)} · ${w.title}` })));
-  sel.addEventListener("change", async () => {
-    const id = sel.value;
-    if (!id) return;
-    sel.disabled = true;
-    try {
-      const src = await nativeSource(o);
-      const blob = await (await fetch(src.url)).blob();
-      state.pendingImage = await uploadBlob(new File([blob], src.fn, { type: blob.type || "image/png" }), src.fn);
-      if (location.hash === "#/" + id) await selectWorkflow(id); else location.hash = "#/" + id;
-    } catch (e) { setStatus("Could not send image: " + e.message, true); }
-    sel.disabled = false;
-    sel.value = "";
+function fillStrip(g, j) {
+  const items = itemsOf(j), cur = state.sel?.pid === j.pid ? selItem()?.key : null;
+  const sig = JSON.stringify([j.status, items.map(i => i.key), cur, state.sel?.pid === j.pid]);
+  if (g._sig === sig) return;
+  g._sig = sig;
+  const finals = items.filter(i => !i.temp), list = finals.length ? items : items.slice(0, 1);
+  const name = toolName(j.wf, j.wfTitle), when = new Date(j.created).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+  const words = { queued: "Queued", running: "Running", success: "No image", error: "Failed", cancelled: "Cancelled" };
+  const tiles = list.map(it => {
+    const img = el("img", { src: viewUrl(it.kind === "anim" && !it.hd ? `${it.base}.gif` : it.out.filename, it.subfolder, it.type), alt: "", loading: "lazy", class: it.hd || it.temp ? "smooth" : null });
+    img.addEventListener("error", () => { if (it.kind === "anim" && !img._retried) { img._retried = true; img.src = viewUrl(it.out.filename, it.subfolder, it.type); } });
+    return el("button", { type: "button", class: "tile" + (it.temp ? " temp" : ""), title: it.label + (it.temp ? " (intermediate)" : ""), "aria-label": `${name}: ${it.label}`, "aria-pressed": String(cur === it.key), onclick: () => select(j.pid, it.key) }, img);
   });
-  return el("div", { class: "send" }, sel);
+  if (!tiles.length || active(j)) tiles.unshift(el("button", { type: "button", class: "tile state " + j.status, "aria-pressed": String(state.sel?.pid === j.pid && !cur), onclick: () => select(j.pid) }, words[j.status]));
+  g.replaceChildren(el("div", { class: "tiles" }, tiles), el("div", { class: "cap", title: [name, j.summary, when].filter(Boolean).join("\n"), text: name }));
 }
 
-function zoomImg(img) {
-  const z = state.zoom, f = Number(img.dataset.factor || 1);
-  if (z > 0 && img.dataset.zoomable === "1" && img.naturalWidth) {
-    img.style.width = `${(img.naturalWidth / f) * z}px`;
-    img.style.height = `${(img.naturalHeight / f) * z}px`;
-    img.style.maxWidth = img.style.maxHeight = "none";
-  } else {
-    img.style.width = img.style.height = img.style.maxWidth = img.style.maxHeight = "";
-  }
+function renderFeed() { renderStrip(); refreshStage(); paintTitle(); }
+function renderJob(j) {
+  const g = document.getElementById("job-" + j.pid);
+  if (g) fillStrip(g, j); else renderStrip();
+  if (state.sel?.pid === j.pid) refreshStage();
+  paintTitle();
 }
-function applyZoom(roots = [$("#feed")]) {
-  for (const r of roots) {
-    if (!(r instanceof Element)) continue;
-    const grids = r.matches(".outputs") ? [r] : r.querySelectorAll(".outputs");
-    grids.forEach(g => g.classList.toggle("zoomed", state.zoom > 0));
-    r.querySelectorAll(".out-card img").forEach(zoomImg);
-  }
+
+// ---- first screen ----
+const STARTERS = [
+  ["fox.png", "Fox ranger", { subject: "a fox ranger adventurer in a green hooded cloak holding a wooden bow", style: "character (front, RPG)", art_width: 96, art_height: 96, colors: 24 }],
+  ["golem.png", "Moss golem", { subject: "a moss-covered stone golem with glowing blue eyes and heavy fists", style: "boss (large)", art_width: 128, art_height: 128, colors: 32 }],
+  ["items.png", "Dungeon loot", { subject: "a sheet of fantasy items: potion, sword, shield, key, scroll, ring", style: "item sheet", art_width: 128, art_height: 128, colors: 32 }],
+  ["forge.png", "Blacksmith forge", { subject: "a small stone blacksmith forge building with a glowing furnace and chimney", style: "isometric asset", art_width: 128, art_height: 128, colors: 32 }],
+];
+const NO_MODEL = [["14", "Fix fake pixel art"], ["21", "Recolour a sprite"], ["15", "Sheet to GIF"], ["28", "Normal map"]];
+function renderWelcome() {
+  const by = n => state.workflows.find(w => wfNum(w.id) === n);
+  if (!by("01")) return;
+  $("#welcome").replaceChildren(
+    el("h2", { text: "Start with an idea" }),
+    el("div", { class: "starters" }, STARTERS.map(([img, name, values]) => el("button", {
+      type: "button", class: "starter", onclick: () => { state.pendingValues = values; const id = by("01").id; if (state.wf?.id === id) selectWorkflow(id); else location.hash = "#/" + id; },
+    }, el("img", { src: "art/" + img, alt: "", decoding: "sync" }), el("span", { text: name })))),
+    el("h2", { text: "Or try it now, no models to download" }),
+    el("div", { class: "quick" }, NO_MODEL.filter(([n]) => by(n)).map(([n, text]) => el("button", { type: "button", text, onclick: () => { location.hash = "#/" + by(n).id; } }))));
 }
 
 function reuse(j) {
@@ -1238,17 +1367,69 @@ function reuse(j) {
   else location.hash = "#/" + j.wf;
 }
 
+// ---- what a tool still needs -----------------------------------------------------------------
+const MODEL_FILE = /\.(safetensors|gguf|sft|ckpt|pth?|bin)$/i;
+function missingFor(api) {
+  const nodes = new Set(), models = new Set();
+  for (const n of Object.values(api)) {
+    if (objInfo[n.class_type] === null) { nodes.add(n.class_type); continue; }
+    for (const [k, v] of Object.entries(n.inputs)) {
+      if (typeof v !== "string" || !MODEL_FILE.test(v)) continue;
+      const spec = normSpec(inputSpec(n.class_type, k), v);
+      if (spec.type === "COMBO" && !spec.options.some(o => String(o).replaceAll("\\", "/") === v)) models.add(v);
+    }
+  }
+  return { nodes: [...nodes], models: [...models] };
+}
+function requirements(api) {
+  if (state.online === false) return el("div", { class: "banner", role: "note" }, el("b", { text: "ComfyUI is not running" }),
+    el("p", { text: "Start ComfyUI and this page reconnects by itself. If it runs on another port, start this server with --comfy http://127.0.0.1:PORT." }));
+  const { nodes, models } = missingFor(api);
+  if (!nodes.length && !models.length) return null;
+  const recheck = el("button", { type: "button", class: "small", text: "Check again", onclick: () => refreshObjInfo() });
+  const kids = [];
+  if (nodes.length) {
+    const sk = nodes.some(n => n.startsWith("SK_")), gguf = nodes.includes("UnetLoaderGGUF"), other = nodes.filter(n => !n.startsWith("SK_") && n !== "UnetLoaderGGUF");
+    kids.push(el("b", { text: "Missing ComfyUI nodes" }),
+      sk ? el("p", { text: "The SpriteKiln nodes are not loaded. Put this repository in ComfyUI/custom_nodes and restart ComfyUI." }) : null,
+      gguf ? el("p", { text: "This tool needs the ComfyUI-GGUF node pack (install it with ComfyUI-Manager), then a ComfyUI restart." }) : null,
+      other.length ? el("p", { text: `Update ComfyUI: ${other.join(", ")} not available in this version.` }) : null);
+  }
+  if (models.length) {
+    const cmd = `${/Win/.test(navigator.platform) ? "python" : "python3"} scripts/download_models.py --workflow ${wfNum(state.wf.id)}`;
+    kids.push(el("b", { text: `${plural(models.length, "model file")} to download first` }),
+      el("ul", {}, models.map(m => el("li", { text: m }))),
+      el("p", { text: "Run this in the SpriteKiln folder. It shows sizes with --list." }),
+      el("div", { class: "cmd" }, el("code", { text: cmd }), copyBtn("Copy", () => cmd)));
+  }
+  return el("div", { class: "banner", role: "note" }, kids, recheck);
+}
+async function refreshObjInfo() {
+  const w = state.wf;
+  if (!w) return;
+  const classes = [...new Set([...Object.values(w.api).map(n => n.class_type), "LoadImage"])];
+  await loadObjInfo(classes, classes);
+  const values = {};
+  for (const x of w.widgets) values[x.key] = x.get();
+  renderForm({ values, seed: w.seed.get(), seedRandom: w.seed.random(), fps: w.fps?.get() });
+  shown = "";
+  refreshStage();
+}
+
 // ---- header status ---------------------------------------------------------------------------
 async function pingComfy() {
-  const pill = $("#comfy-status");
+  const pill = $("#comfy-status"), was = state.online;
   try {
     const s = await getJSON("/system_stats");
+    state.online = true;
     pill.className = "status-pill ok";
     pill.textContent = "ComfyUI " + (s.system?.comfyui_version || "");
   } catch {
+    state.online = false;
     pill.className = "status-pill down";
     pill.textContent = "ComfyUI offline";
   }
+  if (was !== undefined && was !== state.online) refreshObjInfo();
 }
 function paintQueue() {
   const n = state.queueRemaining;
@@ -1272,6 +1453,11 @@ function initTheme() {
   addEventListener("storage", e => { if (e.key === "sk.color-scheme") meta.content = e.newValue ?? "light dark"; });
 }
 
+function toggleTools(open = !document.body.classList.contains("tools-open")) {
+  document.body.classList.toggle("tools-open", open);
+  $("#tools-toggle").setAttribute("aria-expanded", String(open));
+}
+
 // ---- boot ------------------------------------------------------------------------------------
 async function boot() {
   initTheme();
@@ -1291,17 +1477,24 @@ async function boot() {
     e.preventDefault();
     accept(item.getAsFile());
   });
-  const zoom = $("#zoom"), zout = $("#zoom-out"), checker = $("#checker");
-  const paintZoom = () => { zout.textContent = state.zoom ? `${state.zoom}×` : "Fit"; };
-  zoom.value = state.zoom; paintZoom();
-  zoom.addEventListener("input", () => { state.zoom = Number(zoom.value); store.set("sk.zoom", state.zoom); paintZoom(); applyZoom(); });
-  checker.checked = state.checker;
-  $("#feed").classList.toggle("checker", state.checker);
-  checker.addEventListener("change", () => { state.checker = checker.checked; store.set("sk.checker", state.checker); $("#feed").classList.toggle("checker", state.checker); });
-  $("#clear-history").addEventListener("click", () => { state.jobs = state.jobs.filter(active); saveJobs(); renderFeed(); });
+  $("#run-kbd").textContent = MOD + (MOD === "⌘" ? "↵" : "Enter");
+  $("#tools-toggle").addEventListener("click", () => toggleTools());
+  $("#view-seg").addEventListener("click", e => {
+    const v = e.target.closest("[data-view]")?.dataset.view;
+    if (v) { state.view = v; refreshStage(); }
+  });
+  $("#clear-history").addEventListener("click", () => { state.jobs = state.jobs.filter(active); saveJobs(); select(state.jobs[0]?.pid); });
+  const stage = $("#stage");   // a picture dropped on the stage replaces the current input
+  stage.addEventListener("dragover", e => { if (inputWidgets().length) { e.preventDefault(); stage.classList.add("over"); } });
+  stage.addEventListener("dragleave", () => stage.classList.remove("over"));
+  stage.addEventListener("drop", e => { const w = inputWidgets()[state.inputIndex]; stage.classList.remove("over"); if (w) { e.preventDefault(); w.accept(e.dataTransfer.files[0]); } });
+  Stage.onChange = renderInfo;
+  Stage.init();
+  const last = state.jobs.find(j => itemsOf(j).length);
+  if (last) state.sel = { pid: last.pid, key: null };
 
-  pingComfy();
-  setInterval(pingComfy, 10000);
+  await pingComfy();
+  setInterval(pingComfy, 5000);
   connectWS();
   renderFeed();
 
@@ -1311,19 +1504,14 @@ async function boot() {
   const fromHash = () => decodeURIComponent(location.hash.replace(/^#\/?/, ""));
   addEventListener("hashchange", () => selectWorkflow(fromHash()));
   await selectWorkflow(fromHash() || state.workflows[0]?.id);
-  // learn which workflows take images (for "Use as input in…"), then refresh cards that need it
+  // learn which workflows take images (for the "Another tool…" menu)
   await Promise.all(state.workflows.filter(w => !state.graphs[w.id]).map(async w => {
     try { state.graphs[w.id] = await getJSON("/sk/workflow/" + encodeURIComponent(w.id)); } catch { /* skip */ }
   }));
-  renderFeed();
+  if (Stage.src) renderInfo(Stage.src);
 
   setInterval(poll, 2000);
-  setInterval(() => {
-    for (const j of state.jobs.filter(active)) {
-      const card = document.getElementById("job-" + j.pid);
-      if (card) paintProgress(card._parts.progress, j);
-    }
-  }, 1000);
+  setInterval(() => { paintRun(selJob()); }, 1000);
   poll();
 }
 
