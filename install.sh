@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # SpriteKiln installer for a local ComfyUI.
 #   ./install.sh                       # install nodes + workflows + examples (no model download)
-#   ./install.sh --models core anim    # ...and download models: core | anim | hq-rotate | all (default: core anim)
+#   ./install.sh --models core anim    # ...and download models: core | anim | hq-rotate | parts | all (default: core anim)
+#   ./install.sh --models --workflow 01   # ...or only the models one workflow needs
 # Env overrides: COMFYUI_DIR (folder containing main.py), MODELS_DIR, INPUT_DIR
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -31,9 +32,9 @@ PY="$COMFYUI_DIR/.venv/bin/python"; [ -x "$PY" ] || PY="$(command -v python3)"
 echo "== SpriteKiln nodes -> $COMFYUI_DIR/custom_nodes/ComfyUI-SpriteKiln"
 dest="$COMFYUI_DIR/custom_nodes/ComfyUI-SpriteKiln"
 [ -L "$dest" ] && rm "$dest"
-mkdir -p "$dest"
-rsync -a --delete --exclude __pycache__ --exclude palettes "$HERE/ComfyUI-SpriteKiln/" "$dest/"
 mkdir -p "$dest/palettes"   # user palettes (.hex / .gpl) survive re-installs
+rm -f "$dest"/*.py
+cp "$HERE"/ComfyUI-SpriteKiln/*.py "$dest/"
 
 echo "== ComfyUI-GGUF (needed by the Wan 14B and Qwen workflows: 07, 10, 11, 16, 17, 19, 20)"
 if [ ! -d "$COMFYUI_DIR/custom_nodes/ComfyUI-GGUF" ]; then
@@ -55,11 +56,11 @@ cp "$HERE"/workflows/SpriteKiln_*.json "$wf/"
 
 echo "== example inputs -> $INPUT_DIR"
 mkdir -p "$INPUT_DIR"
-cp "$HERE"/examples/*.png "$INPUT_DIR/"
+cp "$HERE"/example_inputs/*.png "$INPUT_DIR/"
 
 if [ "${1:-}" = "--models" ]; then
   shift
   [ $# -eq 0 ] && set -- core anim
-  MODELS_DIR="$MODELS_DIR" "$HERE/scripts/download_models.sh" "$@"
+  MODELS_DIR="$MODELS_DIR" "$PY" "$HERE/scripts/download_models.py" "$@"
 fi
 echo "Done. Restart ComfyUI, then open Workflows → SpriteKiln."

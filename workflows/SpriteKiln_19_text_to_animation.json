@@ -379,7 +379,14 @@
    "order": 4,
    "mode": 0,
    "properties": {
-    "Node name for S&R": "UNETLoader"
+    "Node name for S&R": "UNETLoader",
+    "models": [
+     {
+      "name": "z_image_turbo_bf16.safetensors",
+      "url": "https://huggingface.co/Comfy-Org/z_image_turbo/resolve/main/split_files/diffusion_models/z_image_turbo_bf16.safetensors",
+      "directory": "diffusion_models"
+     }
+    ]
    },
    "inputs": [
     {
@@ -429,7 +436,14 @@
    "order": 5,
    "mode": 0,
    "properties": {
-    "Node name for S&R": "LoraLoaderModelOnly"
+    "Node name for S&R": "LoraLoaderModelOnly",
+    "models": [
+     {
+      "name": "spritekiln_zimage_pixel_art.safetensors",
+      "url": "https://huggingface.co/tarn59/pixel_art_style_lora_z_image_turbo/resolve/main/pixel_art_style_z_image_turbo.safetensors",
+      "directory": "loras"
+     }
+    ]
    },
    "title": "Pixel-art LoRA (Z-Image)",
    "inputs": [
@@ -540,7 +554,14 @@
    "order": 7,
    "mode": 0,
    "properties": {
-    "Node name for S&R": "CLIPLoader"
+    "Node name for S&R": "CLIPLoader",
+    "models": [
+     {
+      "name": "qwen_3_4b.safetensors",
+      "url": "https://huggingface.co/Comfy-Org/z_image_turbo/resolve/main/split_files/text_encoders/qwen_3_4b.safetensors",
+      "directory": "text_encoders"
+     }
+    ]
    },
    "inputs": [
     {
@@ -599,7 +620,14 @@
    "order": 8,
    "mode": 0,
    "properties": {
-    "Node name for S&R": "VAELoader"
+    "Node name for S&R": "VAELoader",
+    "models": [
+     {
+      "name": "ae.safetensors",
+      "url": "https://huggingface.co/Comfy-Org/z_image_turbo/resolve/main/split_files/vae/ae.safetensors",
+      "directory": "vae"
+     }
+    ]
    },
    "inputs": [
     {
@@ -1343,7 +1371,14 @@
    "order": 18,
    "mode": 0,
    "properties": {
-    "Node name for S&R": "CLIPLoader"
+    "Node name for S&R": "CLIPLoader",
+    "models": [
+     {
+      "name": "umt5_xxl_fp16.safetensors",
+      "url": "https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged/resolve/main/split_files/text_encoders/umt5_xxl_fp16.safetensors",
+      "directory": "text_encoders"
+     }
+    ]
    },
    "inputs": [
     {
@@ -1403,7 +1438,14 @@
    "order": 19,
    "mode": 0,
    "properties": {
-    "Node name for S&R": "VAELoader"
+    "Node name for S&R": "VAELoader",
+    "models": [
+     {
+      "name": "wan_2.1_vae.safetensors",
+      "url": "https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/vae/wan_2.1_vae.safetensors",
+      "directory": "vae"
+     }
+    ]
    },
    "inputs": [
     {
@@ -1445,7 +1487,14 @@
    "order": 20,
    "mode": 0,
    "properties": {
-    "Node name for S&R": "UnetLoaderGGUF"
+    "Node name for S&R": "UnetLoaderGGUF",
+    "models": [
+     {
+      "name": "wan2.2_i2v_high_noise_14B_Q4_K_M.gguf",
+      "url": "https://huggingface.co/QuantStack/Wan2.2-I2V-A14B-GGUF/resolve/main/HighNoise/Wan2.2-I2V-A14B-HighNoise-Q4_K_M.gguf",
+      "directory": "unet"
+     }
+    ]
    },
    "title": "Wan 2.2 I2V 14B high noise",
    "inputs": [
@@ -1487,7 +1536,14 @@
    "order": 21,
    "mode": 0,
    "properties": {
-    "Node name for S&R": "LoraLoaderModelOnly"
+    "Node name for S&R": "LoraLoaderModelOnly",
+    "models": [
+     {
+      "name": "wan2.2_i2v_lightning_4step_high.safetensors",
+      "url": "https://huggingface.co/lightx2v/Wan2.2-Lightning/resolve/main/Wan2.2-I2V-A14B-4steps-lora-rank64-Seko-V1/high_noise_model.safetensors",
+      "directory": "loras"
+     }
+    ]
    },
    "title": "Lightning 4-step (high)",
    "inputs": [
@@ -1543,7 +1599,14 @@
    "order": 22,
    "mode": 0,
    "properties": {
-    "Node name for S&R": "LoraLoaderModelOnly"
+    "Node name for S&R": "LoraLoaderModelOnly",
+    "models": [
+     {
+      "name": "spritekiln_wan22_pixel_animate.safetensors",
+      "url": "https://huggingface.co/styly-agents/Wan2-2-pixel-animate/resolve/main/wan2.2_animate_adapter_model.safetensors",
+      "directory": "loras"
+     }
+    ]
    },
    "title": "Pixel-animate LoRA (high)",
    "inputs": [
@@ -1645,7 +1708,14 @@
    "order": 24,
    "mode": 0,
    "properties": {
-    "Node name for S&R": "UnetLoaderGGUF"
+    "Node name for S&R": "UnetLoaderGGUF",
+    "models": [
+     {
+      "name": "wan2.2_i2v_low_noise_14B_Q4_K_M.gguf",
+      "url": "https://huggingface.co/QuantStack/Wan2.2-I2V-A14B-GGUF/resolve/main/LowNoise/Wan2.2-I2V-A14B-LowNoise-Q4_K_M.gguf",
+      "directory": "unet"
+     }
+    ]
    },
    "title": "Wan 2.2 I2V 14B low noise",
    "inputs": [
@@ -1687,7 +1757,14 @@
    "order": 25,
    "mode": 0,
    "properties": {
-    "Node name for S&R": "LoraLoaderModelOnly"
+    "Node name for S&R": "LoraLoaderModelOnly",
+    "models": [
+     {
+      "name": "wan2.2_i2v_lightning_4step_low.safetensors",
+      "url": "https://huggingface.co/lightx2v/Wan2.2-Lightning/resolve/main/Wan2.2-I2V-A14B-4steps-lora-rank64-Seko-V1/low_noise_model.safetensors",
+      "directory": "loras"
+     }
+    ]
    },
    "title": "Lightning 4-step (low)",
    "inputs": [
@@ -1743,7 +1820,14 @@
    "order": 26,
    "mode": 0,
    "properties": {
-    "Node name for S&R": "LoraLoaderModelOnly"
+    "Node name for S&R": "LoraLoaderModelOnly",
+    "models": [
+     {
+      "name": "spritekiln_wan22_pixel_animate.safetensors",
+      "url": "https://huggingface.co/styly-agents/Wan2-2-pixel-animate/resolve/main/wan2.2_animate_adapter_model.safetensors",
+      "directory": "loras"
+     }
+    ]
    },
    "title": "Pixel-animate LoRA (low)",
    "inputs": [

@@ -1,7 +1,7 @@
 # SpriteKiln web UI
 
 A Retro Diffusion / PixelLab-style front end for the SpriteKiln ComfyUI workflows. It runs in
-your browser, talks to your local ComfyUI, and needs nothing beyond the Python that ships with macOS:
+your browser, talks to your local ComfyUI, and needs nothing beyond Python 3:
 no npm, no build step, no extra packages.
 
 ## Start it
@@ -21,7 +21,8 @@ Options:
 | `--port` | `8189` | port of the web UI |
 | `--host` | `127.0.0.1` | `0.0.0.0` makes it reachable from other devices on your network (no auth, so only on a trusted network) |
 | `--comfy` | `http://127.0.0.1:8188` | the ComfyUI server to drive |
-| `--workflows` | `../workflows` | folder holding `index.json` and `api/*.api.json` |
+| `--workflows` | `../workflows` | folder holding `api/` (`index.json` and `*.api.json`) |
+| `--allow-host` | – | extra host name the UI may be opened under. IP addresses, `localhost` and this computer's name always work |
 | `-v` | off | log every request |
 
 ## How it works
@@ -32,10 +33,11 @@ Options:
 2. Reverse-proxies the ComfyUI API, so the browser stays on one origin: `/prompt`, `/queue`,
    `/history/<id>`, `/interrupt`, `/upload/image`, `/view`, `/object_info`, `/system_stats`, plus the
    `/ws` websocket (live step progress and latent previews). It drops the browser's `Origin` header
-   so ComfyUI's cross-origin protection does not reject the proxied calls.
+   so ComfyUI's cross-origin protection does not reject the proxied calls. In exchange it makes that
+   check itself: requests coming from other websites get a 403.
 3. Lists the workflows from disk on every request, so regenerated workflows show up after a page reload,
    without restarting anything:
-   - `GET /sk/workflows`: the entries of `workflows/index.json` with an `id` (`SpriteKiln_01_text_to_pixel_art.json`
+   - `GET /sk/workflows`: the entries of `workflows/api/index.json` with an `id` (`SpriteKiln_01_text_to_pixel_art.json`
      → `01_text_to_pixel_art`), plus any `api/*.api.json` that the index does not list.
    - `GET /sk/workflow/<id>`: the API graph `workflows/api/<id>.api.json`.
 

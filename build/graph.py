@@ -4,10 +4,24 @@ Widget order, slot types and defaults come from a live `object_info` snapshot so
 UI files load cleanly in the ComfyUI frontend.
 """
 import json
+import os
+
+with open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "scripts", "models.json"),
+          encoding="utf-8") as _f:
+    MODELS = {m["name"]: m for m in json.load(_f)}
 
 WIDGET_TYPES = {"INT", "FLOAT", "STRING", "BOOLEAN", "COMBO"}
 FRONTEND_ONLY = {"MarkdownNote", "Note"}
 PREVIEW_NODES = {"PreviewImage", "SaveImage", "SK_SavePixelArt", "LoadImage", "SaveAnimatedWEBP", "PreviewAny"}
+
+
+def embed_model_links(ui):
+    """Record where each loader's model comes from, so ComfyUI's "missing models" panel can link to it."""
+    for node in ui["nodes"]:
+        used = [MODELS[v] for v in node.get("widgets_values") or [] if isinstance(v, str) and v in MODELS]
+        if used:
+            node["properties"]["models"] = [{k: m[k] for k in ("name", "url", "directory")} for m in used]
+    return ui
 
 
 class Out:
@@ -239,14 +253,15 @@ class Graph:
         colors = ["#3f789e", "#8A8", "#b06634", "#a1309b", "#88A", "#b58b2a", "#444", "#335"]
         groups = [{"id": i + 1, "title": g, "bounding": box, "color": colors[i % len(colors)],
                    "font_size": 24, "flags": {}} for i, (g, box) in enumerate(group_boxes)]
-        return {"id": "spritekiln-" + self.name, "revision": 0, "last_node_id": len(self.nodes),
+        return embed_model_links({
+                "id": "spritekiln-" + self.name, "revision": 0, "last_node_id": len(self.nodes),
                 "last_link_id": link_id, "nodes": nodes_ui, "links": links, "groups": groups,
                 "config": {}, "extra": {"ds": {"scale": 0.55, "offset": [40, 40]},
                                         "spritekiln": {"title": self.title, "description": self.description}},
-                "version": 0.4}
+                "version": 0.4})
 
     def save(self, ui_path, api_path):
-        with open(ui_path, "w") as f:
+        with open(ui_path, "w", encoding="utf-8") as f:
             json.dump(self.to_ui(), f, indent=1, ensure_ascii=False)
-        with open(api_path, "w") as f:
+        with open(api_path, "w", encoding="utf-8") as f:
             json.dump(self.to_api(), f, indent=1, ensure_ascii=False)

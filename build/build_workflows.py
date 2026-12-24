@@ -1094,7 +1094,7 @@ def main():
         index.append({"file": "SpriteKiln_%s.json" % g.name, "title": g.title, "description": g.description,
                       "nodes": len(g.nodes)})
         print("built %-45s %3d nodes" % (g.name, len(g.nodes)))
-    json.dump(index, open(os.path.join(a.out, "index.json"), "w"), indent=1, ensure_ascii=False)
+    json.dump(index, open(os.path.join(a.out, "api", "index.json"), "w", encoding="utf-8"), indent=1, ensure_ascii=False)
 
 
 if __name__ == "__main__":

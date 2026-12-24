@@ -367,7 +367,14 @@
    "order": 5,
    "mode": 0,
    "properties": {
-    "Node name for S&R": "UnetLoaderGGUF"
+    "Node name for S&R": "UnetLoaderGGUF",
+    "models": [
+     {
+      "name": "qwen-image-edit-2511-Q4_K_M.gguf",
+      "url": "https://huggingface.co/unsloth/Qwen-Image-Edit-2511-GGUF/resolve/main/qwen-image-edit-2511-Q4_K_M.gguf",
+      "directory": "unet"
+     }
+    ]
    },
    "inputs": [
     {
@@ -408,7 +415,14 @@
    "order": 6,
    "mode": 0,
    "properties": {
-    "Node name for S&R": "LoraLoaderModelOnly"
+    "Node name for S&R": "LoraLoaderModelOnly",
+    "models": [
+     {
+      "name": "qwen-image-edit-2511-multiple-angles-lora.safetensors",
+      "url": "https://huggingface.co/fal/Qwen-Image-Edit-2511-Multiple-Angles-LoRA/resolve/main/qwen-image-edit-2511-multiple-angles-lora.safetensors",
+      "directory": "loras"
+     }
+    ]
    },
    "title": "Multiple-Angles LoRA",
    "inputs": [
@@ -574,7 +588,14 @@
    "order": 9,
    "mode": 0,
    "properties": {
-    "Node name for S&R": "LoraLoaderModelOnly"
+    "Node name for S&R": "LoraLoaderModelOnly",
+    "models": [
+     {
+      "name": "Qwen-Image-Edit-2511-Lightning-4steps-V1.0-bf16.safetensors",
+      "url": "https://huggingface.co/lightx2v/Qwen-Image-Edit-2511-Lightning/resolve/main/Qwen-Image-Edit-2511-Lightning-4steps-V1.0-bf16.safetensors",
+      "directory": "loras"
+     }
+    ]
    },
    "title": "Lightning 4-step LoRA",
    "inputs": [
@@ -630,7 +651,14 @@
    "order": 10,
    "mode": 0,
    "properties": {
-    "Node name for S&R": "CLIPLoader"
+    "Node name for S&R": "CLIPLoader",
+    "models": [
+     {
+      "name": "qwen_2.5_vl_7b.safetensors",
+      "url": "https://huggingface.co/Comfy-Org/Qwen-Image_ComfyUI/resolve/main/split_files/text_encoders/qwen_2.5_vl_7b.safetensors",
+      "directory": "text_encoders"
+     }
+    ]
    },
    "inputs": [
     {
@@ -690,7 +718,14 @@
    "order": 11,
    "mode": 0,
    "properties": {
-    "Node name for S&R": "VAELoader"
+    "Node name for S&R": "VAELoader",
+    "models": [
+     {
+      "name": "qwen_image_vae.safetensors",
+      "url": "https://huggingface.co/Comfy-Org/Qwen-Image_ComfyUI/resolve/main/split_files/vae/qwen_image_vae.safetensors",
+      "directory": "vae"
+     }
+    ]
    },
    "inputs": [
     {

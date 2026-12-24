@@ -20,8 +20,10 @@ import argparse
 import json
 import mimetypes
 import os
+import re
 import sys
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 import uuid
@@ -60,6 +62,15 @@ def find_node(api, key, cls=None):
     return hits[0]
 
 
+def native_files(name):
+    """ComfyUI only reports the enlarged previews of SK Save Pixel Art; these are the 1:1 files saved next to them."""
+    m = re.match(r"(.+_\d{5})_sheet_x\d+\.png$", name)
+    if m:
+        return [m[1] + ext for ext in ("_sheet.png", "_sheet.json", ".gif", ".apng.png")]
+    m = re.match(r"(.+_\d{5}(?:_\d{2})?)_x\d+\.png$", name)
+    return [m[1] + ".png"] if m else []
+
+
 def parse(v):
     try:
         return json.loads(v)
@@ -80,7 +91,8 @@ def main():
     a = ap.parse_args()
 
     path = a.workflow if os.path.exists(a.workflow) else os.path.join(API_DIR, a.workflow + ".api.json")
-    api = json.load(open(path))
+    with open(path, encoding="utf-8") as f:
+        api = json.load(f)
     if a.list:
         for k, v in api.items():
             vals = {n: x for n, x in v["inputs"].items() if not isinstance(x, list)}
@@ -132,9 +144,17 @@ def main():
         for img in node_out.get("images", []):
             if img.get("type") != "output":
                 continue
-            q = urllib.parse.urlencode({"filename": img["filename"], "subfolder": img["subfolder"], "type": "output"})
-            open(os.path.join(a.out, img["filename"]), "wb").write(http(a.server, "/view?" + q))
-            n += 1
+            for name in [img["filename"]] + native_files(img["filename"]):
+                q = urllib.parse.urlencode({"filename": name, "subfolder": img["subfolder"], "type": "output"})
+                try:
+                    data = http(a.server, "/view?" + q)
+                except urllib.error.HTTPError:
+                    if name == img["filename"]:
+                        raise
+                    continue
+                with open(os.path.join(a.out, name), "wb") as f:
+                    f.write(data)
+                n += 1
     print("done in %.1fs, %d files -> %s" % (time.time() - t0, n, a.out))
 
 
