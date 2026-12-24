@@ -122,6 +122,9 @@ def main():
     except urllib.error.HTTPError as e:
         sys.exit(e.read().decode())
     pid = res["prompt_id"]
+    for nid, bad in (res.get("node_errors") or {}).items():   # ComfyUI runs the rest and skips these outputs
+        for e in bad.get("errors", []):
+            print("warning: %s (#%s): %s: %s" % (bad.get("class_type"), nid, e.get("message"), e.get("details")), file=sys.stderr)
     print("queued", pid)
     t0 = time.time()
     while True:
