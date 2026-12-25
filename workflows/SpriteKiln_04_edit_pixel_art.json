@@ -1356,7 +1356,7 @@
    ],
    "size": [
     320,
-    262
+    284
    ],
    "flags": {},
    "order": 26,
@@ -1427,6 +1427,11 @@
      "name": "reference",
      "type": "IMAGE",
      "link": 37
+    },
+    {
+     "name": "colors",
+     "type": "INT",
+     "link": null
     }
    ],
    "outputs": [

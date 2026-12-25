@@ -1,0 +1,256 @@
+{
+ "2": {
+  "class_type": "PixelArtModelPicker",
+  "inputs": {
+   "family": "Solstice",
+   "release": "d62-1211",
+   "weight": "safetensors",
+   "student": "teacher"
+  },
+  "_meta": {
+   "title": "Solstice 62M"
+  }
+ },
+ "3": {
+  "class_type": "PixelArtTextEncoderLoader",
+  "inputs": {
+   "encoder": "Solstice Prism 140M",
+   "weight_dtype": "default",
+   "allow_download": true
+  },
+  "_meta": {
+   "title": "Text encoder (Prism 140M)"
+  }
+ },
+ "4": {
+  "class_type": "PixelArtLoRA",
+  "inputs": {
+   "model": [
+    "2",
+    0
+   ],
+   "adapter": "solstice_tileset.safetensors",
+   "strength": 1.0
+  },
+  "_meta": {
+   "title": "Solstice Tileset LoRA"
+  }
+ },
+ "5": {
+  "class_type": "PixelArtTilesetSampler",
+  "inputs": {
+   "model": [
+    "4",
+    0
+   ],
+   "clip": [
+    "3",
+    0
+   ],
+   "first_material": "grey cobblestones",
+   "second_material": "green moss",
+   "mode": "compose",
+   "seed": 1234,
+   "steps": 0,
+   "guidance": 4.0,
+   "preview_every": 2,
+   "seam_px": 4,
+   "tries": 3
+  },
+  "_meta": {
+   "title": "PixelArtTilesetSampler"
+  }
+ },
+ "6": {
+  "class_type": "ImageFromBatch",
+  "inputs": {
+   "image": [
+    "5",
+    0
+   ],
+   "batch_index": 0,
+   "length": 4
+  },
+  "_meta": {
+   "title": "Tiles 0–3"
+  }
+ },
+ "7": {
+  "class_type": "ImageFromBatch",
+  "inputs": {
+   "image": [
+    "5",
+    0
+   ],
+   "batch_index": 8,
+   "length": 4
+  },
+  "_meta": {
+   "title": "Tiles 8–11"
+  }
+ },
+ "8": {
+  "class_type": "ImageFromBatch",
+  "inputs": {
+   "image": [
+    "5",
+    0
+   ],
+   "batch_index": 4,
+   "length": 4
+  },
+  "_meta": {
+   "title": "Tiles 4–7"
+  }
+ },
+ "9": {
+  "class_type": "ImageFromBatch",
+  "inputs": {
+   "image": [
+    "5",
+    0
+   ],
+   "batch_index": 12,
+   "length": 4
+  },
+  "_meta": {
+   "title": "Tiles 12–15"
+  }
+ },
+ "10": {
+  "class_type": "ImageBatch",
+  "inputs": {
+   "image1": [
+    "6",
+    0
+   ],
+   "image2": [
+    "7",
+    0
+   ]
+  },
+  "_meta": {
+   "title": "ImageBatch"
+  }
+ },
+ "11": {
+  "class_type": "ImageBatch",
+  "inputs": {
+   "image1": [
+    "10",
+    0
+   ],
+   "image2": [
+    "8",
+    0
+   ]
+  },
+  "_meta": {
+   "title": "ImageBatch"
+  }
+ },
+ "12": {
+  "class_type": "ImageBatch",
+  "inputs": {
+   "image1": [
+    "11",
+    0
+   ],
+   "image2": [
+    "9",
+    0
+   ]
+  },
+  "_meta": {
+   "title": "ImageBatch"
+  }
+ },
+ "13": {
+  "class_type": "SK_SpriteSheet",
+  "inputs": {
+   "images": [
+    "12",
+    0
+   ],
+   "columns": 4,
+   "padding": 0
+  },
+  "_meta": {
+   "title": "SK_SpriteSheet"
+  }
+ },
+ "14": {
+  "class_type": "SK_Palette",
+  "inputs": {
+   "image": [
+    "13",
+    0
+   ],
+   "source": "auto",
+   "colors": 32,
+   "preset": "PICO-8",
+   "dither": "none",
+   "dither_strength": 0.5,
+   "shared_palette": true
+  },
+  "_meta": {
+   "title": "Clean colours"
+  }
+ },
+ "15": {
+  "class_type": "SK_SavePixelArt",
+  "inputs": {
+   "images": [
+    "14",
+    0
+   ],
+   "filename_prefix": "spritekiln/solstice_wang16",
+   "upscale": 8,
+   "as_animation": false,
+   "fps": 8.0,
+   "sheet_columns": 0
+  },
+  "_meta": {
+   "title": "SK_SavePixelArt"
+  }
+ },
+ "16": {
+  "class_type": "SK_Palette",
+  "inputs": {
+   "image": [
+    "5",
+    1
+   ],
+   "source": "palette_image",
+   "colors": 32,
+   "preset": "PICO-8",
+   "dither": "none",
+   "dither_strength": 0.5,
+   "shared_palette": true,
+   "palette_image": [
+    "14",
+    0
+   ]
+  },
+  "_meta": {
+   "title": "Same colours for the map"
+  }
+ },
+ "17": {
+  "class_type": "SK_SavePixelArt",
+  "inputs": {
+   "images": [
+    "16",
+    0
+   ],
+   "filename_prefix": "spritekiln/solstice_example_map",
+   "upscale": 8,
+   "as_animation": false,
+   "fps": 8.0,
+   "sheet_columns": 0
+  },
+  "_meta": {
+   "title": "SK_SavePixelArt"
+  }
+ }
+}

@@ -398,7 +398,7 @@
    ],
    "mode": "mask_and_key",
    "remove_shadow": true,
-   "tolerance": 0.08,
+   "tolerance": 0.05,
    "mask_threshold": 0.5,
    "enabled": [
     "2",
@@ -431,7 +431,11 @@
    ],
    "scale": 16,
    "method": "dominant",
-   "pre_colors": 48
+   "pre_colors": 48,
+   "colors": [
+    "2",
+    6
+   ]
   },
   "_meta": {
    "title": "SK_PixelPerfect"

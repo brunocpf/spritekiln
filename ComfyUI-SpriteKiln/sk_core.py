@@ -288,6 +288,89 @@ def detect_pixel_scale(rgb, max_scale=64, min_scale=2.0):
     return res[0], res[1], res[2], res[3]
 
 
+def _drop_miniatures(on):
+    """Models slip small copies of a character between the real ones: solid, standing on the same ground, but far shorter.
+    Loose weapon tips stay: they are thin or off the ground."""
+    from scipy import ndimage
+    lab, _ = ndimage.label(on, np.ones((3, 3)))
+    boxes = ndimage.find_objects(lab)
+    tall = max(b[0].stop - b[0].start for b in boxes)
+    ground = max(b[0].stop for b in boxes if b[0].stop - b[0].start == tall)
+    on = on.copy()
+    for i, b in enumerate(boxes, 1):
+        h = b[0].stop - b[0].start
+        mine = lab[b] == i
+        if 0.25 * tall <= h <= 0.65 * tall and abs(b[0].stop - ground) <= 2 and mine.mean() >= 0.45:
+            on[b] &= ~mine
+    return on
+
+
+def _cut_joined(on, least):
+    """Two sprites that touch (a plume against a helmet) form one shape: two tall parts with a thin bridge between them.
+    Returns the pieces. A staff held upright stays with its owner: it is tall but has little area."""
+    cols = on.sum(0)
+    tall = np.ptp(np.flatnonzero(on.any(1))) + 1
+    peaks = np.flatnonzero(cols >= 0.55 * tall)
+    for x0, x1 in zip(peaks[:-1], peaks[1:]):
+        if x1 - x0 < 2:
+            continue
+        cut = x0 + 1 + int(np.argmin(cols[x0 + 1:x1]))
+        left, right = on.copy(), on.copy()
+        left[:, cut:], right[:, :cut] = False, False
+        if cols[cut] <= 0.3 * tall and min(left.sum(), right.sum()) >= least:
+            return [left] + _cut_joined(right, least)
+    return [on]
+
+
+def split_row(rgb, alpha, cell_w):
+    """Cut a row of sprites on transparent ground into equal cells, centred and standing on the same line.
+
+    Each connected shape is a sprite; loose bits within 3 px join the nearest one and other crumbs are dropped.
+    Cells grow when a sprite is wider than cell_w, so nothing is cut off."""
+    on = alpha > 0.5
+    if not on.any():
+        return [(rgb, alpha)]
+    from scipy import ndimage
+    on = _drop_miniatures(on)
+    lab, n = ndimage.label(on, np.ones((3, 3)))
+    area = np.bincount(lab.ravel(), minlength=n + 1)
+    least = 0.2 * area[1:].max()
+    sprites = []                                    # [first column, last column + 1, mask]
+    for i, box in enumerate(ndimage.find_objects(lab), 1):
+        if area[i] < least:
+            continue
+        x0, x1 = box[1].start, box[1].stop
+        same = next((q for q in sprites if min(x1, q[1]) - max(x0, q[0]) >= 0.5 * min(x1 - x0, q[1] - q[0])), None)
+        if same:                                    # head and body drawn apart, one above the other
+            same[:] = [min(x0, same[0]), max(x1, same[1]), same[2] | (lab == i)]
+        else:
+            sprites.append([x0, x1, lab == i])
+    typical = float(np.median([q[2].sum() for q in sprites]))
+    masks = [m for q in sorted(sprites, key=lambda q: q[0]) for m in _cut_joined(q[2], 0.3 * typical)]
+    owner = np.zeros(on.shape, np.int32)
+    for k, m in enumerate(masks, 1):
+        owner[m] = k
+    far, near = ndimage.distance_transform_cdt(owner == 0, "chessboard", return_indices=True)
+    for i in range(1, n + 1):
+        if area[i] < least:
+            piece = np.flatnonzero(lab == i)
+            j = piece[np.argmin(far.ravel()[piece])]
+            if far.ravel()[j] <= 3:
+                owner.ravel()[piece] = owner[near[0].ravel()[j], near[1].ravel()[j]]
+    H = rgb.shape[0]
+    boxes = ndimage.find_objects(owner)
+    cell_w = max([cell_w] + [b[1].stop - b[1].start for b in boxes])
+    out = []
+    for k, (ys, xs) in enumerate(boxes, 1):
+        h, w = ys.stop - ys.start, xs.stop - xs.start
+        top, x = max(0, H - 1 - h), (cell_w - w) // 2
+        mine = owner[ys, xs] == k
+        c, m = np.zeros((H, cell_w, 3), rgb.dtype), np.zeros((H, cell_w), alpha.dtype)
+        c[top:top + h, x:x + w][mine], m[top:top + h, x:x + w][mine] = rgb[ys, xs][mine], alpha[ys, xs][mine]
+        out.append((c, m))
+    return out
+
+
 def downscale(rgb, alpha, out_w, out_h, method="dominant", box=None, pre_colors=64, seed=0):
     """Downscale a hi-res (fake) pixel-art image to exactly out_w x out_h art pixels.
 
@@ -579,7 +662,8 @@ def refine_background(rgb, fg_mask=None, tolerance=0.08, hole_frac=0.01, fringe=
     - background-coloured regions touching the border are removed (classic key),
     - enclosed background-coloured regions are removed when the segmentation mask says "background" there,
       or when they are large (>= hole_frac of the character's bounding box: gaps between legs/arms).
-      Small enclosed regions the mask calls foreground (teeth, eye whites, highlights) are kept,
+      Regions the mask calls foreground are kept when they are small (teeth, eye whites, highlights) or a
+      slightly different shade than the backdrop (white fur, paper, snow),
     - background-tinted pixels within `fringe` px of the silhouette edge are removed (anti-alias halo)."""
     from scipy import ndimage
     H, W = rgb.shape[:2]
@@ -594,12 +678,18 @@ def refine_background(rgb, fg_mask=None, tolerance=0.08, hole_frac=0.01, fringe=
         lbl, n = ndimage.label(near & fg)
         if n:
             sizes = ndimage.sum(near & fg, lbl, range(1, n + 1))
-            fg &= ~np.isin(lbl, np.where(sizes >= hole_frac * char_area)[0] + 1)
+            hole = sizes >= hole_frac * char_area
+            if fg_mask is not None:
+                # white fur, paper or snow is a slightly different white; a real gap has exactly the backdrop's colour
+                same = max(0.012, 2 * float(np.median(dist[~fg])) if (~fg).any() else 0)
+                inside = ndimage.mean(fg_mask, lbl, range(1, n + 1)) >= 0.5
+                hole &= ~inside | (ndimage.median(dist, lbl, range(1, n + 1)) <= same)
+            fg &= ~np.isin(lbl, np.where(hole)[0] + 1)
     if fg_mask is not None:
         fg &= fg_mask >= 0.5
     if fringe:
         edge = fg & ~ndimage.binary_erosion(fg, iterations=fringe)
-        fg &= ~(edge & (dist <= tolerance * 2.5))
+        fg &= ~(edge & (dist <= max(0.2, tolerance * 2.5)))    # a gentle tolerance still leaves no halo
     if shadow and fg.any():
         # ground shadow: a backdrop-tinted grey patch in the bottom band of the silhouette, touching the
         # background. Grey boots, stone feet and steel greaves match that too, so it must also look cast on the

@@ -387,7 +387,7 @@
     0
    ],
    "mode": "mask_and_key",
-   "tolerance": 0.08,
+   "tolerance": 0.05,
    "remove_shadow": true,
    "soft_edges": true,
    "decontaminate": true,

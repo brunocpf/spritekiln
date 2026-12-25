@@ -167,6 +167,19 @@ def test_shadow_removal_still_drops_an_ellipse_under_dark_boots():
     assert a[105:115, 45:55].all() and a[105:115, 74:84].all(), "boots removed"
 
 
+def test_refine_background_keeps_white_fur_but_cuts_real_gaps():
+    img = np.full((200, 200, 3), 254, np.uint8)
+    img[20:180, 50:150] = (200, 90, 30)          # fox
+    img[50:80, 70:130] = (252, 243, 226)         # cream muzzle, about 11% of the figure
+    img[120:180, 85:115] = 254                   # gap between the legs ...
+    img[170:180, 85:115] = (120, 60, 20)         # ... closed at the bottom by the feet
+    mask = np.zeros((200, 200), np.float32)
+    mask[20:180, 50:150] = 1                     # the segmentation model fills both in
+    a = core.refine_background(img, mask, 0.05, shadow=False) > 0
+    assert a[50:80, 70:130].all(), "the muzzle was cut out"
+    assert not a[125:165, 90:110].any(), "the gap between the legs was kept"
+
+
 def test_refine_background_keeps_teeth_when_mask_says_foreground():
     img = np.full((400, 400, 3), 255, np.uint8)
     img[40:380, 100:300] = (230, 170, 120)                 # character

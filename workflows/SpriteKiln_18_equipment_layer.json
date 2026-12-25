@@ -1646,7 +1646,7 @@
    ],
    "size": [
     320,
-    262
+    284
    ],
    "flags": {},
    "order": 31,
@@ -1717,6 +1717,11 @@
      "name": "reference",
      "type": "IMAGE",
      "link": 42
+    },
+    {
+     "name": "colors",
+     "type": "INT",
+     "link": null
     }
    ],
    "outputs": [
@@ -2705,7 +2710,7 @@
     0,
     3130,
     730,
-    362
+    384
    ],
    "color": "#b06634",
    "font_size": 24,

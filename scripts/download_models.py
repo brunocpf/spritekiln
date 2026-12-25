@@ -3,7 +3,7 @@
 
   python scripts/download_models.py --workflow 01            only what workflow 01 needs
   python scripts/download_models.py --workflow 01 06 10      several workflows
-  python scripts/download_models.py core anim                whole tiers: core | anim | hq-rotate | parts | all
+  python scripts/download_models.py core anim                whole tiers: core | anim | hq-rotate | parts | styles | hd2d | solstice | all
   python scripts/download_models.py --workflow 01 --list     show files, sizes and what is missing; download nothing
 
 Interrupted downloads resume when you run the command again. The models folder is found automatically
@@ -22,7 +22,7 @@ import urllib.request
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 API_DIR = os.path.join(ROOT, "workflows", "api")
-TIERS = ("core", "anim", "hq-rotate", "parts")
+TIERS = ("core", "anim", "hq-rotate", "parts", "styles", "hd2d", "solstice")
 CHUNK = 1 << 20
 
 
@@ -147,6 +147,9 @@ def download(model, models_dir, tries=10, wait=3):
     if is_done(dest):
         print("ok    " + label)
         return True
+    if not model.get("url"):  # the site only gives it to people who are logged in
+        print("BY HAND  open %s, log in, and save the file as %s" % (model["page"], dest))
+        return True
     os.makedirs(os.path.dirname(dest), exist_ok=True)
     print("fetch " + label, flush=True)
     for attempt in range(1, tries + 1):
@@ -169,7 +172,7 @@ def download(model, models_dir, tries=10, wait=3):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("tiers", nargs="*", metavar="tier", help="core anim hq-rotate parts all (default: core anim)")
+    ap.add_argument("tiers", nargs="*", metavar="tier", help="core anim hq-rotate parts styles hd2d solstice all (default: core anim)")
     ap.add_argument("--workflow", nargs="+", default=[], metavar="NN", help="only the models these workflows need")
     ap.add_argument("--models-dir", help="ComfyUI's models folder")
     ap.add_argument("--list", action="store_true", help="show files and sizes, download nothing")
@@ -205,15 +208,20 @@ def main(argv=None):
     if a.list:
         total = 0
         for m in models:
-            size = remote_size(m["url"])
+            size = remote_size(m["url"]) if m.get("url") else 0
             if m in missing:
                 total += size
-            print("%-8s %9s  %s/%s" % ("missing" if m in missing else "ok", gb(size) if size else "?",
+            print("%-8s %9s  %s/%s" % ("ok" if m not in missing else "missing" if m.get("url") else "by hand", gb(size) if size else "?",
                                        m["directory"], m["name"]))
         print("to download: %s" % gb(total))
         return 0
     failed = [m for m in models if not download(m, models_dir)]
-    print("SOME DOWNLOADS FAILED (run again to resume)" if failed else "ALL DOWNLOADS COMPLETE")
+    if failed:
+        print("SOME DOWNLOADS FAILED (run again to resume)")
+    elif any(not m.get("url") for m in missing):
+        print("DONE, except the files marked BY HAND above")
+    else:
+        print("ALL DOWNLOADS COMPLETE")
     return 1 if failed else 0
 
 

@@ -1,0 +1,174 @@
+{
+ "2": {
+  "class_type": "SK_StylePreset",
+  "inputs": {
+   "subject": "1girl, solo, a red-haired swordswoman in a white coat standing in a deserted stone courtyard at night, torches on stone pillars, moss on the cobblestones",
+   "style": "HD-2D scene (Octopath-like)",
+   "model": "anima",
+   "art_width": 0,
+   "art_height": 0,
+   "colors": 0,
+   "background": "auto",
+   "long_side": 1216,
+   "extra": ""
+  },
+  "_meta": {
+   "title": "SK_StylePreset"
+  }
+ },
+ "3": {
+  "class_type": "UNETLoader",
+  "inputs": {
+   "unet_name": "anima-turbo-v1.1.safetensors",
+   "weight_dtype": "default"
+  },
+  "_meta": {
+   "title": "Anima Turbo"
+  }
+ },
+ "4": {
+  "class_type": "SK_StyleLora",
+  "inputs": {
+   "model": [
+    "3",
+    0
+   ],
+   "lora_name": "octopath_traverl.safetensors",
+   "strength_model": [
+    "2",
+    8
+   ],
+   "style_lora": [
+    "2",
+    9
+   ]
+  },
+  "_meta": {
+   "title": "Style LoRA (from the preset)"
+  }
+ },
+ "5": {
+  "class_type": "CLIPLoader",
+  "inputs": {
+   "clip_name": "qwen_3_06b_base.safetensors",
+   "type": "stable_diffusion",
+   "device": "default"
+  },
+  "_meta": {
+   "title": "CLIPLoader"
+  }
+ },
+ "6": {
+  "class_type": "VAELoader",
+  "inputs": {
+   "vae_name": "qwen_image_vae.safetensors"
+  },
+  "_meta": {
+   "title": "VAELoader"
+  }
+ },
+ "7": {
+  "class_type": "CLIPTextEncode",
+  "inputs": {
+   "text": [
+    "2",
+    0
+   ],
+   "clip": [
+    "5",
+    0
+   ]
+  },
+  "_meta": {
+   "title": "Prompt"
+  }
+ },
+ "8": {
+  "class_type": "ConditioningZeroOut",
+  "inputs": {
+   "conditioning": [
+    "7",
+    0
+   ]
+  },
+  "_meta": {
+   "title": "ConditioningZeroOut"
+  }
+ },
+ "9": {
+  "class_type": "EmptyLatentImage",
+  "inputs": {
+   "width": [
+    "2",
+    4
+   ],
+   "height": [
+    "2",
+    5
+   ],
+   "batch_size": 1
+  },
+  "_meta": {
+   "title": "EmptyLatentImage"
+  }
+ },
+ "10": {
+  "class_type": "KSampler",
+  "inputs": {
+   "model": [
+    "4",
+    0
+   ],
+   "seed": 1234,
+   "steps": 10,
+   "cfg": 1.0,
+   "sampler_name": "euler",
+   "scheduler": "simple",
+   "positive": [
+    "7",
+    0
+   ],
+   "negative": [
+    "8",
+    0
+   ],
+   "latent_image": [
+    "9",
+    0
+   ],
+   "denoise": 1.0
+  },
+  "_meta": {
+   "title": "KSampler"
+  }
+ },
+ "11": {
+  "class_type": "VAEDecode",
+  "inputs": {
+   "samples": [
+    "10",
+    0
+   ],
+   "vae": [
+    "6",
+    0
+   ]
+  },
+  "_meta": {
+   "title": "VAEDecode"
+  }
+ },
+ "12": {
+  "class_type": "SaveImage",
+  "inputs": {
+   "images": [
+    "11",
+    0
+   ],
+   "filename_prefix": "spritekiln/hd2d_scene"
+  },
+  "_meta": {
+   "title": "Save scene"
+  }
+ }
+}

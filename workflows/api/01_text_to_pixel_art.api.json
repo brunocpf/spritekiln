@@ -10,7 +10,8 @@
    "colors": 0,
    "background": "auto",
    "long_side": 1024,
-   "extra": ""
+   "extra": "",
+   "small_in_row": true
   },
   "_meta": {
    "title": "SK_StylePreset"
@@ -27,7 +28,7 @@
   }
  },
  "4": {
-  "class_type": "LoraLoaderModelOnly",
+  "class_type": "SK_StyleLora",
   "inputs": {
    "model": [
     "3",
@@ -37,6 +38,10 @@
    "strength_model": [
     "2",
     8
+   ],
+   "style_lora": [
+    "2",
+    9
    ]
   },
   "_meta": {
@@ -213,7 +218,7 @@
    ],
    "mode": "mask_and_key",
    "remove_shadow": true,
-   "tolerance": 0.08,
+   "tolerance": 0.05,
    "mask_threshold": 0.5,
    "enabled": [
     "2",
@@ -246,7 +251,11 @@
    ],
    "scale": 16,
    "method": "dominant",
-   "pre_colors": 48
+   "pre_colors": 48,
+   "colors": [
+    "2",
+    6
+   ]
   },
   "_meta": {
    "title": "SK_PixelPerfect"
@@ -292,10 +301,26 @@
   }
  },
  "20": {
+  "class_type": "SK_SplitRow",
+  "inputs": {
+   "image": [
+    "19",
+    0
+   ],
+   "sprite_width": [
+    "2",
+    10
+   ]
+  },
+  "_meta": {
+   "title": "Small sprites: cut the row apart"
+  }
+ },
+ "21": {
   "class_type": "SK_SavePixelArt",
   "inputs": {
    "images": [
-    "19",
+    "20",
     0
    ],
    "filename_prefix": "spritekiln/text2pixel",
@@ -308,7 +333,7 @@
    "title": "SK_SavePixelArt"
   }
  },
- "21": {
+ "22": {
   "class_type": "PreviewImage",
   "inputs": {
    "images": [

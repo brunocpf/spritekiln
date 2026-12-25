@@ -57,7 +57,7 @@ def test_repo_root_loads_as_custom_node():
             if before:
                 sys.modules["folder_paths"] = before
         nodes = [k for k in pack.NODE_CLASS_MAPPINGS if k.startswith("SK_")]
-        assert len(nodes) == 41, len(nodes)
+        assert len(nodes) == 43, len(nodes)
         assert "spritekiln_example_sprite.png" in os.listdir(inputs), "example images reach the input folder"
 
 

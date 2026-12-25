@@ -268,7 +268,7 @@
    ],
    "size": [
     360,
-    392
+    436
    ],
    "flags": {},
    "order": 5,
@@ -360,6 +360,18 @@
      "type": "BOOLEAN",
      "links": [],
      "slot_index": 5
+    },
+    {
+     "name": "lora_strength",
+     "type": "FLOAT",
+     "links": [],
+     "slot_index": 6
+    },
+    {
+     "name": "style_lora",
+     "type": "STRING",
+     "links": [],
+     "slot_index": 7
     }
    ],
    "widgets_values": [
@@ -987,7 +999,7 @@
    ],
    "size": [
     360,
-    392
+    436
    ],
    "flags": {},
    "order": 16,
@@ -1079,6 +1091,18 @@
      "type": "BOOLEAN",
      "links": [],
      "slot_index": 5
+    },
+    {
+     "name": "lora_strength",
+     "type": "FLOAT",
+     "links": [],
+     "slot_index": 6
+    },
+    {
+     "name": "style_lora",
+     "type": "STRING",
+     "links": [],
+     "slot_index": 7
     }
    ],
    "widgets_values": [
@@ -1094,7 +1118,7 @@
    "type": "SK_SeamlessTiling",
    "pos": [
     20,
-    2098
+    2142
    ],
    "size": [
     320,
@@ -1890,7 +1914,7 @@
     0,
     0,
     2350,
-    1134
+    1178
    ],
    "color": "#3f789e",
    "font_size": 24,
@@ -1916,7 +1940,7 @@
     0,
     1596,
     1920,
-    646
+    690
    ],
    "color": "#b06634",
    "font_size": 24,

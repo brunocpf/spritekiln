@@ -23,5 +23,14 @@
  {"tier": "hq-rotate", "directory": "loras", "name": "qwen-image-edit-2511-multiple-angles-lora.safetensors", "url": "https://huggingface.co/fal/Qwen-Image-Edit-2511-Multiple-Angles-LoRA/resolve/main/qwen-image-edit-2511-multiple-angles-lora.safetensors"},
  {"tier": "hq-rotate", "directory": "loras", "name": "Qwen-Image-Edit-2511-Lightning-4steps-V1.0-bf16.safetensors", "url": "https://huggingface.co/lightx2v/Qwen-Image-Edit-2511-Lightning/resolve/main/Qwen-Image-Edit-2511-Lightning-4steps-V1.0-bf16.safetensors"},
  {"tier": "parts", "directory": "geometry_estimation", "name": "moge_2_vitl_normal_fp16.safetensors", "url": "https://huggingface.co/Comfy-Org/MoGe/resolve/main/geometry_estimation/moge_2_vitl_normal_fp16.safetensors"},
- {"tier": "parts", "directory": "checkpoints", "name": "sam3.1_multiplex_fp16.safetensors", "url": "https://huggingface.co/Comfy-Org/sam3.1/resolve/main/checkpoints/sam3.1_multiplex_fp16.safetensors"}
+ {"tier": "parts", "directory": "checkpoints", "name": "sam3.1_multiplex_fp16.safetensors", "url": "https://huggingface.co/Comfy-Org/sam3.1/resolve/main/checkpoints/sam3.1_multiplex_fp16.safetensors"},
+ {"tier": "styles", "directory": "loras", "name": "spritekiln_zimage_pc98.safetensors", "url": "https://civitai.com/api/download/models/2457089?fileId=2346539", "page": "https://civitai.com/models/2182113"},
+ {"tier": "styles", "directory": "loras", "name": "spritekiln_zimage_fantasy_assets.safetensors", "url": "https://civitai.com/api/download/models/2672128?fileId=2559216", "page": "https://civitai.com/models/2376102"},
+ {"tier": "styles", "directory": "loras", "name": "spritekiln_klein_base_tiny_treasures.safetensors", "url": "https://huggingface.co/sunnygirl0106/tiny-treasures-pixel-klein4b/resolve/main/tiny-treasures-pixel-klein4b.safetensors", "page": "https://huggingface.co/sunnygirl0106/tiny-treasures-pixel-klein4b"},
+ {"tier": "styles", "directory": "loras", "name": "spritekiln_qwen_walk_combat_sheet.safetensors", "url": "https://huggingface.co/svntax-dev/pixel_spritesheet_4walk_combat_32x48_v1/resolve/main/pixel_4walk_32x48_qwen_image_edit_2511_v1.safetensors", "page": "https://huggingface.co/svntax-dev/pixel_spritesheet_4walk_combat_32x48_v1"},
+ {"tier": "hd2d", "directory": "diffusion_models", "name": "anima-turbo-v1.1.safetensors", "url": "https://huggingface.co/circlestone-labs/Anima/resolve/main/split_files/diffusion_models/anima-turbo-v1.1.safetensors"},
+ {"tier": "hd2d", "directory": "text_encoders", "name": "qwen_3_06b_base.safetensors", "url": "https://huggingface.co/circlestone-labs/Anima/resolve/main/split_files/text_encoders/qwen_3_06b_base.safetensors"},
+ {"tier": "hd2d", "directory": "loras", "name": "octopath_traverl.safetensors", "url": "", "page": "https://civitai.com/models/1938784?modelVersionId=2993693"},
+ {"tier": "styles", "directory": "loras", "name": "C64style_Z-Image_Turbo.safetensors", "url": "", "page": "https://civitai.com/models/304097?modelVersionId=2453503"},
+ {"tier": "solstice", "directory": "loras", "name": "solstice_tileset.safetensors", "url": "https://huggingface.co/ThalisAI/solstice-tileset-lora/resolve/main/tileset.safetensors"}
 ]

@@ -3,7 +3,25 @@
   "file": "SpriteKiln_01_text_to_pixel_art.json",
   "title": "Text → Pixel Art (Z-Image Turbo)",
   "description": "Describe it and get a sprite: style presets, exact art size, palette size, transparent background.",
-  "nodes": 21
+  "nodes": 22
+ },
+ {
+  "file": "SpriteKiln_01b_text_to_cute_item.json",
+  "title": "Text → Cute Pixel Item (klein base + Tiny Treasures)",
+  "description": "Chubby, softly shaded item icons with coloured outlines and a transparent background.",
+  "nodes": 23
+ },
+ {
+  "file": "SpriteKiln_01c_text_to_hd2d_character.json",
+  "title": "Text → HD-2D Character (Anima + Octopath LoRA)",
+  "description": "Small, richly shaded JRPG sprites with big heads: usually front, side and back views of one character.",
+  "nodes": 20
+ },
+ {
+  "file": "SpriteKiln_01d_text_to_hd2d_scene.json",
+  "title": "Text → HD-2D Scene (Anima + Octopath LoRA)",
+  "description": "A whole diorama with lighting, blur and small characters, for concept art and mock-ups.",
+  "nodes": 12
  },
  {
   "file": "SpriteKiln_02_image_to_pixel_art.json",
@@ -58,6 +76,12 @@
   "title": "4-Direction Walk Spritesheet from a Reference (klein base + LoRA)",
   "description": "Same as 09 but from an image of your character (concept art, a sprite, a photo).",
   "nodes": 41
+ },
+ {
+  "file": "SpriteKiln_09c_walk_attack_hurt_sheet.json",
+  "title": "4-Direction Walk + Attack + Hurt Sheet from a Reference (Qwen edit + LoRA)",
+  "description": "24 frames of 32×48 from one picture: 3 walk, 2 attack and 1 hurt frame facing down, left, right and up.",
+  "nodes": 47
  },
  {
   "file": "SpriteKiln_10_animate_sprite.json",
@@ -135,7 +159,7 @@
   "file": "SpriteKiln_22_hd_text_to_art.json",
   "title": "HD 2D Art from Text (painted / cartoon, no pixels)",
   "description": "Painted and cartoon characters, creatures, props, icons and VFX as clean transparent PNGs.",
-  "nodes": 16
+  "nodes": 17
  },
  {
   "file": "SpriteKiln_23_hd_edit.json",
@@ -178,5 +202,23 @@
   "title": "HD Normal Maps with AI Shape (MoGe + sprite inflation)",
   "description": "For painted / HD art: MoGe reads real 3D shape (faces, folds, armour) and is blended with silhouette rounding.",
   "nodes": 13
+ },
+ {
+  "file": "SpriteKiln_29_rd_flow_64_sprites.json",
+  "title": "RD Flow 64 – native 64×64 sprites (optional)",
+  "description": "Retro Diffusion's small open model draws straight on the 64×64 pixel grid, with real transparency.",
+  "nodes": 6
+ },
+ {
+  "file": "SpriteKiln_30_solstice_32px_sprite.json",
+  "title": "Solstice 62M – native 32×32 sprites (optional)",
+  "description": "A tiny model that draws 32×32 sprites with transparency in seconds.",
+  "nodes": 8
+ },
+ {
+  "file": "SpriteKiln_30b_solstice_corner_tileset.json",
+  "title": "Solstice – AI corner tileset, 16 tiles (optional)",
+  "description": "Two materials in, 16 matching 32×32 tiles out, in the same order as wang16 in workflow 13.",
+  "nodes": 17
  }
 ]

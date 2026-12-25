@@ -23,10 +23,31 @@
   }
  },
  "4": {
-  "class_type": "ModelSamplingAuraFlow",
+  "class_type": "SK_StyleLora",
   "inputs": {
    "model": [
     "3",
+    0
+   ],
+   "lora_name": "",
+   "strength_model": [
+    "2",
+    6
+   ],
+   "style_lora": [
+    "2",
+    7
+   ]
+  },
+  "_meta": {
+   "title": "Style LoRA (if the style has one)"
+  }
+ },
+ "5": {
+  "class_type": "ModelSamplingAuraFlow",
+  "inputs": {
+   "model": [
+    "4",
     0
    ],
    "shift": 3.0
@@ -35,7 +56,7 @@
    "title": "ModelSamplingAuraFlow"
   }
  },
- "5": {
+ "6": {
   "class_type": "CLIPLoader",
   "inputs": {
    "clip_name": "qwen_3_4b.safetensors",
@@ -46,7 +67,7 @@
    "title": "CLIPLoader"
   }
  },
- "6": {
+ "7": {
   "class_type": "VAELoader",
   "inputs": {
    "vae_name": "ae.safetensors"
@@ -55,7 +76,7 @@
    "title": "VAELoader"
   }
  },
- "7": {
+ "8": {
   "class_type": "CLIPTextEncode",
   "inputs": {
    "text": [
@@ -63,7 +84,7 @@
     0
    ],
    "clip": [
-    "5",
+    "6",
     0
    ]
   },
@@ -71,11 +92,11 @@
    "title": "Prompt"
   }
  },
- "8": {
+ "9": {
   "class_type": "ConditioningZeroOut",
   "inputs": {
    "conditioning": [
-    "7",
+    "8",
     0
    ]
   },
@@ -83,7 +104,7 @@
    "title": "ConditioningZeroOut"
   }
  },
- "9": {
+ "10": {
   "class_type": "EmptySD3LatentImage",
   "inputs": {
    "width": [
@@ -100,11 +121,11 @@
    "title": "EmptySD3LatentImage"
   }
  },
- "10": {
+ "11": {
   "class_type": "KSampler",
   "inputs": {
    "model": [
-    "4",
+    "5",
     0
    ],
    "seed": 1234,
@@ -113,15 +134,15 @@
    "sampler_name": "res_multistep",
    "scheduler": "simple",
    "positive": [
-    "7",
-    0
-   ],
-   "negative": [
     "8",
     0
    ],
-   "latent_image": [
+   "negative": [
     "9",
+    0
+   ],
+   "latent_image": [
+    "10",
     0
    ],
    "denoise": 1.0
@@ -130,15 +151,15 @@
    "title": "KSampler"
   }
  },
- "11": {
+ "12": {
   "class_type": "VAEDecode",
   "inputs": {
    "samples": [
-    "10",
+    "11",
     0
    ],
    "vae": [
-    "6",
+    "7",
     0
    ]
   },
@@ -146,11 +167,11 @@
    "title": "VAEDecode"
   }
  },
- "12": {
+ "13": {
   "class_type": "PreviewImage",
   "inputs": {
    "images": [
-    "11",
+    "12",
     0
    ]
   },
@@ -158,7 +179,7 @@
    "title": "Raw model output"
   }
  },
- "13": {
+ "14": {
   "class_type": "LoadBackgroundRemovalModel",
   "inputs": {
    "bg_removal_name": "birefnet.safetensors"
@@ -167,15 +188,15 @@
    "title": "LoadBackgroundRemovalModel"
   }
  },
- "14": {
+ "15": {
   "class_type": "RemoveBackground",
   "inputs": {
    "bg_removal_model": [
-    "13",
+    "14",
     0
    ],
    "image": [
-    "11",
+    "12",
     0
    ]
   },
@@ -183,15 +204,15 @@
    "title": "RemoveBackground"
   }
  },
- "15": {
+ "16": {
   "class_type": "SK_HDCutout",
   "inputs": {
    "image": [
-    "11",
+    "12",
     0
    ],
    "mode": "mask_and_key",
-   "tolerance": 0.08,
+   "tolerance": 0.05,
    "remove_shadow": true,
    "soft_edges": true,
    "decontaminate": true,
@@ -206,7 +227,7 @@
     5
    ],
    "foreground_mask": [
-    "14",
+    "15",
     0
    ]
   },
@@ -214,11 +235,11 @@
    "title": "SK_HDCutout"
   }
  },
- "16": {
+ "17": {
   "class_type": "SK_SavePixelArt",
   "inputs": {
    "images": [
-    "15",
+    "16",
     0
    ],
    "filename_prefix": "spritekiln/hd_art",

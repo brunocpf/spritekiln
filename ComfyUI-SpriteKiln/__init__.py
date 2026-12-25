@@ -2,11 +2,11 @@
 conversion, palettes, spritesheets, animation export, seamless tiles, autotile sets, an HD
 painted/cartoon mode with soft cutouts, character-to-parts export for cutout rigs, and sprite
 normal maps for 2D lighting)."""
-from . import nodes_gen, nodes_hd, nodes_pixel, nodes_sprite
+from . import nodes_gen, nodes_hd, nodes_pixel, nodes_sprite, style_loras
 
 NODE_CLASS_MAPPINGS = {}
 NODE_DISPLAY_NAME_MAPPINGS = {}
-for _mod in (nodes_gen, nodes_pixel, nodes_sprite, nodes_hd):
+for _mod in (nodes_gen, nodes_pixel, nodes_sprite, nodes_hd, style_loras):
     for _key, (_cls, _name) in _mod.NODES.items():
         NODE_CLASS_MAPPINGS[_key] = _cls
         NODE_DISPLAY_NAME_MAPPINGS[_key] = "SK " + _name

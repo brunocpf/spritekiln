@@ -32,6 +32,9 @@ class SK_PixelPerfect:
             "optional": {
                 "foreground_mask": ("MASK", {"tooltip": "1 = keep (e.g. from Remove Background)."}),
                 "reference": ("IMAGE",),
+                "colors": ("INT", {"forceInput": True, "tooltip": "Final palette size, from the style preset. Raises "
+                                                                 "pre_colors to at least twice this, so it never limits "
+                                                                 "the palette."}),
             },
         }
 
@@ -40,7 +43,9 @@ class SK_PixelPerfect:
     FUNCTION = "run"
     CATEGORY = CAT
 
-    def run(self, image, mode, width, height, scale, method, pre_colors, foreground_mask=None, reference=None):
+    def run(self, image, mode, width, height, scale, method, pre_colors, foreground_mask=None, reference=None,
+            colors=0):
+        pre_colors = min(256, max(pre_colors, 2 * colors))
         frames, previews, infos = [], [], []
         for i, (rgb, alpha) in enumerate(core.split_tensor(image)):
             H, W = rgb.shape[:2]

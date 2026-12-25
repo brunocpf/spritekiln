@@ -6,10 +6,10 @@ tilesets and normal maps, in pixel art or painted HD. Real 1-pixel-per-pixel PNG
 
 ![A fox ranger in four recolours, and a moss golem and a forge lit by a moving light](docs/hero.gif)
 
-<sub>The three pictures came from Z-Image Turbo (without the pixel LoRA). SpriteKiln's nodes snapped them to a true
-128×128 grid and removed the backgrounds; the recolours and the moving light are workflows 21 and 28, which need no AI model.</sub>
+<sub>All made with SpriteKiln on a Mac. The fox (96×96), golem and forge (128×128) are the web app's sample ideas, drawn by
+workflow 01; the recolours and the moving light are workflows 21 and 28, which need no AI model.</sub>
 
-It is a node pack plus 30 ready-made workflows, with an optional browser app on top. It covers much of what hosted
+It is a node pack plus 37 ready-made workflows, with an optional browser app on top. It covers much of what hosted
 tools like Retro Diffusion and PixelLab do, with open-weight models and no credits or subscription. It is not
 affiliated with either.
 
@@ -49,7 +49,7 @@ The animation workflows and 07 also need the [ComfyUI-GGUF](https://github.com/c
 
 | | |
 |---|---|
-| ![Chibi adventurer, samurai and a house in a dark forest](docs/generated_sprites.png) | **Text to sprite (01).** 37 style presets from 8-bit to HD-2D, at the exact size and colour count you choose. |
+| ![Chibi adventurer, samurai and a house in a dark forest](docs/generated_sprites.png) | **Text to sprite (01).** 41 style presets from 8-bit to HD-2D, at the exact size and colour count you choose. |
 | ![A knight raises his arm and lowers it again](docs/described_animation.gif) | **Animate (10, 11).** Pick an action or write one. This was "moves his right arm up and points to the sky, then returns his arm". |
 | ![Painted hero, the same hero with a crown and cape, and a mushroom forest](docs/hd_art.png) | **HD art (22, 23, 26).** Painted characters, text edits ("add a crown and a purple cape") and parallax backgrounds. |
 
@@ -66,6 +66,9 @@ detach or switch sides.
 | # | Workflow | Model(s) | Retro Diffusion / PixelLab equivalent |
 |---|---|---|---|
 | 01 | Text → Pixel Art | Z-Image Turbo + pixel LoRA | RD Fast (styles, size, palette, transparent bg) |
+| 01b | Text → cute pixel item | klein base + Tiny Treasures LoRA | item icons |
+| 01c | Text → HD-2D character | Anima Turbo + Octopath-style LoRA | small shaded JRPG sprites, several views |
+| 01d | Text → HD-2D scene | Anima Turbo + Octopath-style LoRA | lit diorama pictures (not snapped to a pixel grid) |
 | 02 | Image → Pixel Art (direct + AI redraw) | Z-Image Turbo img2img | RD img2img / "strength" |
 | 03 | Reference images → Pixel Art | FLUX.2 klein 4B + pixel LoRA | RD Plus reference images, PixelLab style reference |
 | 04 | Edit pixel art (text + image refs) | FLUX.2 klein 4B | PixelLab "edit", RD Plus edit |
@@ -74,6 +77,7 @@ detach or switch sides.
 | 07 | Rotate HQ | Qwen-Image-Edit-2511 + Multiple-Angles LoRA | PixelLab 8-dir (higher consistency) |
 | 08 | Object → 4 views (2×2 sheet) | klein base + fal 2×2 LoRA | PixelLab isometric/top-down views |
 | 09 / 09b | 4-dir walk spritesheet from text / reference | klein base + 4-walk LoRA | RD "walking" / spritesheet presets |
+| 09c | **4-dir walk + attack + hurt sheet** from a reference (24 frames of 32×48) | Qwen-Image-Edit-2511 + walk + combat sheet LoRA | RD spritesheet presets |
 | 10 | Animate sprite (35 actions + custom free text) | Wan 2.2 I2V-14B + pixel-animate LoRA | RD Animation, PixelLab text animation |
 | 11 | Animate, seamless loop / return-to-pose | Wan 2.2 14B first = last frame | RD Animation loops |
 | 16 | **8-direction animated spritesheet** | klein rotations + Wan 2.2 14B | PixelLab 8-dir animations |
@@ -94,6 +98,9 @@ detach or switch sides.
 | 27 | **Character → rig parts** (cutout animation) | SAM3.1 + FLUX.2 klein completion | Spine / DragonBones / Godot Skeleton2D prep |
 | 28 | **Sprite normal maps** (pixel or HD, sprites or whole sheets) | model-free | SpriteIlluminator / Laigter-style 2D lighting |
 | 28b | HD normal maps with AI shape | MoGe-2 + sprite normals | HD-2D-style lit sprites |
+| 29 | RD Flow 64, native 64×64 sprites (optional node pack) | RD Flow 64 | sprites from a long description |
+| 30 | Solstice, native 32×32 sprites (optional node pack) | Solstice 62M | tiny items and characters in seconds |
+| 30b | Solstice corner tileset (optional node pack) | Solstice 62M + Tileset LoRA | 16 matching tiles from two material names |
 
 Every AI output goes through the same **pixel-perfect pipeline**: background removal, snapping to a true pixel
 grid at the exact art size, palette reduction or palette lock, cleanup and optional outline. You get real
@@ -140,13 +147,42 @@ light, so you can check the result before it goes into the engine.
 ### Resolution and art styles (8-bit → 32-bit → HD-2D)
 Art size is free: every preset has a default, and you can set any `art_width/height` (16 px icons up to 256 px+
 bosses and backgrounds). The presets cover the eras and looks:
-**8-bit (NES)**, **16-bit (SNES/Mega Drive)**, **GBA (32-bit handheld)**, **32-bit (PS1/Saturn/arcade)**,
+**8-bit (NES)**, **PC-98 (16 colours)**, **16-bit (SNES/Mega Drive)**, **GBA (32-bit handheld)**, **32-bit (PS1/Saturn/arcade)**,
 **HD-2D character (Octopath-like)**, **HD-2D portrait**, **high-detail modern (indie)**, **arcade fighter (large
 sprite)**, **boss (large)**, plus characters, monsters, items, UI, VFX, textures, isometric, top-down, 1-bit, and more
-(37 in total). Each preset also sets the **pixel-LoRA strength**. Strong (1.0) forces chunky, low-res pixels. Weak
+(41 in total). Each preset also sets the **pixel-LoRA strength**. Strong (1.0) forces chunky, low-res pixels. Weak
 (0.35–0.5) lets the model draw fine detail, which the large / high-detail styles use (32-bit, high-detail modern,
 arcade fighter, boss). The HD-2D presets use 0.6–0.8 and GBA uses 0.7. HD-2D here means the *sprites*. The 3D
 dioramas, tilt-shift and lighting of HD-2D games belong to your engine.
+
+Four presets bring their own LoRA, an optional download (`python3 scripts/download_models.py styles`):
+**PC-98 (16 colours)** and **Commodore 64 (16 colours)** in 01, **cute item (Tiny Treasures)** in 01b and **fantasy item (dark, detailed)** in 22. If the
+file is missing, the workflow stops and tells you where to get it.
+
+**HD-2D with the Octopath-style LoRA (01c, 01d).** These get much closer to the look than the plain HD-2D preset in 01.
+They need Anima Turbo (`python3 scripts/download_models.py --workflow 01c`) and one file you download by hand while logged
+in to Civitai: the **Anima** version of [2DHD Pixel Art Octopath Style](https://civitai.com/models/1938784?modelVersionId=2993693),
+saved as `models/loras/octopath_traverl.safetensors`. It was trained on screenshots of the game, and its page does not
+give permission to sell the pictures you make with it. Use the preset in 01 for a game you plan to sell.
+
+**Small characters are drawn as a row.** Image models draw about 100 art pixels across a picture, so a single 40 px
+sprite per picture loses its face. In 01 and 01c the small character styles draw one character several times, and
+`SK Split Sprite Row` cuts the row apart: one file per view. Above 56 px, sprites are drawn one per picture.
+
+### Optional small models (workflows 29, 30, 30b)
+These models draw straight on the pixel grid, so there is no grid to fix. SpriteKiln does not include them. Each
+needs its own node pack in `ComfyUI/custom_nodes` and downloads its model on the first run.
+
+* **[RD Flow 64](https://github.com/Retro-Diffusion/rd-flow-64)** by Retro Diffusion (29): 64×64 sprites with real
+  transparency. It wants captions of 120–200 words
+  ([prompting guide](https://github.com/Retro-Diffusion/rd-flow-64/blob/main/PROMPTING.md)). The download is 6.8 GB, and the
+  model stays in memory until ComfyUI restarts. On a Mac keep `text_device` on `cpu`, as the workflow does: on the Apple GPU
+  the model misreads the caption. **[Licence](https://huggingface.co/Retro-Diffusion/rd-flow-64/blob/main/LICENSE.md):
+  the model is for non-commercial use only.** You own the pictures and may sell them, but not use them to train AI models.
+* **[Solstice 62M](https://huggingface.co/ThalisAI/solstice-62m-pixel-art)** by ThalisAI, with the
+  [Pixel Art Nodes](https://github.com/thalismind/comfyui-pixel-art-nodes) pack (30, 30b): 32×32 sprites, and corner tilesets with
+  the [Tileset LoRA](https://huggingface.co/ThalisAI/solstice-tileset-lora) (`python3 scripts/download_models.py --workflow 30b`).
+  About 0.8 GB, Apache-2.0. Its small text encoder comes under the [Gemma terms](https://ai.google.dev/gemma/terms).
 
 ### Animation actions (workflows 10 / 11 / 16 / 19)
 idle · walk · run · **sword slash** · **attack combo (3 hits)** · thrust/stab · ranged attack · kick · cast spell ·
@@ -208,6 +244,7 @@ python3 scripts/download_models.py core        # images, edits, rotations, tiles
 python3 scripts/download_models.py anim        # animation (~36 GB)
 python3 scripts/download_models.py hq-rotate   # Qwen multi-angle rotations (~31 GB)
 python3 scripts/download_models.py parts       # rig parts + AI normal maps (~2.4 GB)
+python3 scripts/download_models.py styles      # optional style and sheet LoRAs (~1 GB)
 ```
 
 **`install.sh` (macOS / Linux)** suits a clone kept outside ComfyUI. It copies the node pack, the workflows and the
@@ -230,6 +267,11 @@ The image-only workflows also fit in less.
 | anim | Wan 2.2 I2V-14B GGUF Q4_K_M (high + low), UMT5-XXL fp16, Wan 2.1 VAE, styly-agents pixel-animate LoRA, Lightning 4-step LoRAs | 36 GB | Apache-2.0 |
 | hq-rotate | Qwen-Image-Edit-2511 GGUF Q4_K_M, Qwen2.5-VL-7B TE (bf16), Qwen-Image VAE, fal Multiple-Angles LoRA, Lightning LoRA | 31 GB | Apache-2.0 |
 | parts | SAM3.1 (rig parts), MoGe-2 normals (HD normal maps) | 2.4 GB | Meta SAM license / MIT (MoGe) |
+| styles | [Tiny Treasures](https://huggingface.co/sunnygirl0106/tiny-treasures-pixel-klein4b) by sunnygirl0106, [walk + combat sheet](https://huggingface.co/svntax-dev/pixel_spritesheet_4walk_combat_32x48_v1) by svntax-dev | 0.6 GB | Apache-2.0 |
+| styles | [PC-98 Style](https://civitai.com/models/2182113) by kftiger, [Fantasy Game Assets](https://civitai.com/models/2376102) by NadaNadi | 0.3 GB | Civitai permissions: selling images is allowed; see each page for the rest |
+| styles (by hand) | [Commodore 64 style](https://civitai.com/models/304097?modelVersionId=2453503) by IntraModel, version *ZIT C64*, saved as `C64style_Z-Image_Turbo.safetensors` | 0.1 GB | Civitai permissions: selling images is allowed |
+| hd2d | [Anima Turbo](https://huggingface.co/circlestone-labs/Anima) by CircleStone Labs, with its text encoder | 5.4 GB | non-commercial model licence; the pictures may be used commercially |
+| hd2d (by hand) | [2DHD Pixel Art Octopath Style](https://civitai.com/models/1938784) by Estylon | 0.1 GB | Civitai permissions: no permission to sell images; no modified versions |
 
 **Why these choices on Apple Silicon.** MPS cannot hold fp8 tensors, so ComfyUI would up-cast fp8 checkpoints to
 16-bit anyway. The suite therefore uses bf16/fp16 files for the small models and GGUF Q4 for the 14B/20B ones,
@@ -245,7 +287,7 @@ If you downloaded it earlier, `wan2.2_ti2v_5B_fp16.safetensors` and `wan2.2_vae.
 
 * **Sizes are art pixels.** `art_width/height` is the final sprite size (e.g. 64×64). The model renders at about
   1024 px and SpriteKiln snaps the result to that exact grid.
-* **Styles.** `SK Pixel Style Preset` has 37 presets (see *Resolution and art styles*). A preset sets the prompt
+* **Styles.** `SK Pixel Style Preset` has 41 presets (see *Resolution and art styles*). A preset sets the prompt
   wording, art size, colour count, background and pixel-LoRA strength. Any non-zero override wins.
 * **Palettes.** `SK Palette` supports `auto` (k-means in OKLab), 15 built-in presets (PICO-8, Game Boy, C64, CGA,
   Endesga 16/32, Sweetie 16, SLSO8, Nyx8, …), `hex` strings and `palette_image`, which locks the output to the
@@ -285,6 +327,8 @@ python3 scripts/sk_run.py 06_rotate_8_directions --list      # show editable nod
 | Node | Purpose |
 |---|---|
 | SK Pixel Style Preset | RD-style presets → prompt, art size, model size, colours, transparency |
+| SK Style LoRA | loads the LoRA a style preset brings, or the workflow's own |
+| SK Split Sprite Row | cuts a row of small sprites into one image per sprite, feet on one line |
 | SK Pixel Perfect | fake → real pixel grid: `fixed_size`, `auto_detect` (fractional grid detection), `scale_factor`, `match_reference`; dominant/median/mean/nearest sampling |
 | SK Palette | k-means / preset / hex / palette-image, shared across frames, Bayer & Floyd–Steinberg dithering |
 | SK Pixel Cleanup + Outline | contrast-aware speck removal (clusters ≤ N px), hard alpha, outer/inner outlines |
@@ -374,11 +418,10 @@ repository as a custom node, the model list and the web server's request checks.
 Retro Diffusion (https://github.com/Retro-Diffusion/api-examples), PixelLab (https://www.pixellab.ai/docs),
 Astropulse pixeldetector / ComfyUI-PixelArt-Detector, unfake.js / ComfyUI-PixelArt-Unfaker (ideas behind
 `auto_detect`), Z-Image (Tongyi-MAI), FLUX.2 klein (Black Forest Labs), Wan 2.2 (Alibaba), Qwen-Image-Edit-2511,
-LoRAs by tarn59, Limbicnation, svntax-dev, fal, styly-agents and lightx2v, BiRefNet, city96/ComfyUI-GGUF.
+LoRAs by tarn59, Limbicnation, svntax-dev, fal, styly-agents, lightx2v, kftiger, NadaNadi, sunnygirl0106, IntraModel and Estylon, Anima (CircleStone Labs), RD Flow 64 (Retro Diffusion), Solstice 62M (ThalisAI), BiRefNet, city96/ComfyUI-GGUF.
 
 ## 9. License
 SpriteKiln's code (node pack, workflows, scripts, web UI) is licensed under the **GNU GPL v3.0**, the same license as
 ComfyUI. See [LICENSE](LICENSE). The **models are not part of this repository**. The downloader fetches them from
 their authors, and each has its own license (table in section 2). Check those before using outputs commercially.
-The example images in `example_inputs/` and `docs/` were made with SpriteKiln; the three base pictures in `docs/hero.gif` and
-`webui/art/` came from a hosted Z-Image Turbo and were processed with SpriteKiln's nodes.
+The example images in `example_inputs/`, `docs/` and `webui/art/` were made with SpriteKiln.

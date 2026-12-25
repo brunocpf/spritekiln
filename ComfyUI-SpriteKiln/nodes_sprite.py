@@ -109,6 +109,35 @@ class SK_SliceSheet:
         return (core.join_tensor(out),)
 
 
+class SK_SplitRow:
+    """Cut the row of small sprites that a style preset asked for into single sprites (one batch)."""
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {"required": {
+            "image": ("IMAGE",),
+            "sprite_width": ("INT", {"default": 0, "min": 0, "max": 1024, "tooltip":
+                                     "Width of one sprite, from the style preset. 0 = not a row: passes through."}),
+        }}
+
+    RETURN_TYPES = ("IMAGE",)
+    RETURN_NAMES = ("sprites",)
+    FUNCTION = "run"
+    CATEGORY = CAT
+
+    def run(self, image, sprite_width):
+        rows = core.split_tensor(image)
+        if sprite_width <= 0 or any(a is None for _, a in rows):
+            return (image,)
+        cell = sprite_width
+        while True:                       # every sprite of the batch needs the same cell
+            out = [s for rgb, a in rows for s in core.split_row(rgb, a, cell)]
+            widest = max(s[0].shape[1] for s in out)
+            if widest <= cell or all(s[0].shape[1] == widest for s in out):
+                return (core.join_tensor(out),)
+            cell = widest
+
+
 class SK_FrameSelect:
     """Pick N animation frames from a video: evenly, or find the best loop point first."""
 
@@ -469,6 +498,7 @@ NODES = {
     "SK_ListToBatch": (SK_ListToBatch, "Image List → Batch"),
     "SK_SpriteSheet": (SK_SpriteSheet, "Frames → Spritesheet"),
     "SK_SliceSheet": (SK_SliceSheet, "Spritesheet → Frames"),
+    "SK_SplitRow": (SK_SplitRow, "Split Sprite Row"),
     "SK_FrameSelect": (SK_FrameSelect, "Select Animation Frames (loop finder)"),
     "SK_Stabilize": (SK_Stabilize, "Stabilize Sprite Frames"),
     "SK_SavePixelArt": (SK_SavePixelArt, "Save Pixel Art (PNG/GIF/APNG/sheet)"),
