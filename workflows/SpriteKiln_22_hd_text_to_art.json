@@ -1,8 +1,8 @@
 {
  "id": "spritekiln-22_hd_text_to_art",
  "revision": 0,
- "last_node_id": 16,
- "last_link_id": 20,
+ "last_node_id": 17,
+ "last_link_id": 23,
  "nodes": [
   {
    "id": 1,
@@ -39,7 +39,7 @@
    ],
    "size": [
     360,
-    392
+    436
    ],
    "flags": {},
    "order": 1,
@@ -94,7 +94,7 @@
      "name": "prompt",
      "type": "STRING",
      "links": [
-      2
+      5
      ],
      "slot_index": 0
     },
@@ -108,7 +108,7 @@
      "name": "gen_width",
      "type": "INT",
      "links": [
-      5
+      8
      ],
      "slot_index": 2
     },
@@ -116,7 +116,7 @@
      "name": "gen_height",
      "type": "INT",
      "links": [
-      6
+      9
      ],
      "slot_index": 3
     },
@@ -124,7 +124,7 @@
      "name": "out_long_side",
      "type": "INT",
      "links": [
-      17
+      20
      ],
      "slot_index": 4
     },
@@ -132,9 +132,25 @@
      "name": "transparent",
      "type": "BOOLEAN",
      "links": [
-      18
+      21
      ],
      "slot_index": 5
+    },
+    {
+     "name": "lora_strength",
+     "type": "FLOAT",
+     "links": [
+      2
+     ],
+     "slot_index": 6
+    },
+    {
+     "name": "style_lora",
+     "type": "STRING",
+     "links": [
+      3
+     ],
+     "slot_index": 7
     }
    ],
    "widgets_values": [
@@ -204,9 +220,70 @@
   },
   {
    "id": 4,
-   "type": "ModelSamplingAuraFlow",
+   "type": "SK_StyleLora",
    "pos": [
     930,
+    70
+   ],
+   "size": [
+    320,
+    136
+   ],
+   "flags": {},
+   "order": 3,
+   "mode": 0,
+   "properties": {
+    "Node name for S&R": "SK_StyleLora"
+   },
+   "title": "Style LoRA (if the style has one)",
+   "inputs": [
+    {
+     "name": "model",
+     "type": "MODEL",
+     "link": 1
+    },
+    {
+     "name": "lora_name",
+     "type": "STRING",
+     "link": null,
+     "widget": {
+      "name": "lora_name"
+     }
+    },
+    {
+     "name": "strength_model",
+     "type": "FLOAT",
+     "link": 2,
+     "widget": {
+      "name": "strength_model"
+     }
+    },
+    {
+     "name": "style_lora",
+     "type": "STRING",
+     "link": 3
+    }
+   ],
+   "outputs": [
+    {
+     "name": "MODEL",
+     "type": "MODEL",
+     "links": [
+      4
+     ],
+     "slot_index": 0
+    }
+   ],
+   "widgets_values": [
+    "",
+    1.0
+   ]
+  },
+  {
+   "id": 5,
+   "type": "ModelSamplingAuraFlow",
+   "pos": [
+    1340,
     70
    ],
    "size": [
@@ -214,7 +291,7 @@
     114
    ],
    "flags": {},
-   "order": 3,
+   "order": 4,
    "mode": 0,
    "properties": {
     "Node name for S&R": "ModelSamplingAuraFlow"
@@ -223,7 +300,7 @@
     {
      "name": "model",
      "type": "MODEL",
-     "link": 1
+     "link": 4
     },
     {
      "name": "shift",
@@ -247,7 +324,7 @@
      "name": "MODEL",
      "type": "MODEL",
      "links": [
-      7
+      10
      ],
      "slot_index": 0
     }
@@ -258,7 +335,7 @@
    ]
   },
   {
-   "id": 5,
+   "id": 6,
    "type": "CLIPLoader",
    "pos": [
     560,
@@ -269,7 +346,7 @@
     140
    ],
    "flags": {},
-   "order": 4,
+   "order": 5,
    "mode": 0,
    "properties": {
     "Node name for S&R": "CLIPLoader",
@@ -312,7 +389,7 @@
      "name": "CLIP",
      "type": "CLIP",
      "links": [
-      3
+      6
      ],
      "slot_index": 0
     }
@@ -324,7 +401,7 @@
    ]
   },
   {
-   "id": 6,
+   "id": 7,
    "type": "VAELoader",
    "pos": [
     560,
@@ -335,7 +412,7 @@
     88
    ],
    "flags": {},
-   "order": 5,
+   "order": 6,
    "mode": 0,
    "properties": {
     "Node name for S&R": "VAELoader",
@@ -362,7 +439,7 @@
      "name": "VAE",
      "type": "VAE",
      "links": [
-      12
+      15
      ],
      "slot_index": 0
     }
@@ -372,18 +449,18 @@
    ]
   },
   {
-   "id": 7,
+   "id": 8,
    "type": "CLIPTextEncode",
    "pos": [
     930,
-    224
+    246
    ],
    "size": [
     360,
     178
    ],
    "flags": {},
-   "order": 6,
+   "order": 7,
    "mode": 0,
    "properties": {
     "Node name for S&R": "CLIPTextEncode"
@@ -393,7 +470,7 @@
     {
      "name": "text",
      "type": "STRING",
-     "link": 2,
+     "link": 5,
      "widget": {
       "name": "text"
      }
@@ -401,7 +478,7 @@
     {
      "name": "clip",
      "type": "CLIP",
-     "link": 3
+     "link": 6
     }
    ],
    "outputs": [
@@ -409,8 +486,8 @@
      "name": "CONDITIONING",
      "type": "CONDITIONING",
      "links": [
-      4,
-      8
+      7,
+      11
      ],
      "slot_index": 0
     }
@@ -420,18 +497,18 @@
    ]
   },
   {
-   "id": 8,
+   "id": 9,
    "type": "ConditioningZeroOut",
    "pos": [
     1340,
-    70
+    224
    ],
    "size": [
     320,
     62
    ],
    "flags": {},
-   "order": 7,
+   "order": 8,
    "mode": 0,
    "properties": {
     "Node name for S&R": "ConditioningZeroOut"
@@ -440,7 +517,7 @@
     {
      "name": "conditioning",
      "type": "CONDITIONING",
-     "link": 4
+     "link": 7
     }
    ],
    "outputs": [
@@ -448,7 +525,7 @@
      "name": "CONDITIONING",
      "type": "CONDITIONING",
      "links": [
-      9
+      12
      ],
      "slot_index": 0
     }
@@ -456,7 +533,7 @@
    "widgets_values": []
   },
   {
-   "id": 9,
+   "id": 10,
    "type": "EmptySD3LatentImage",
    "pos": [
     560,
@@ -467,7 +544,7 @@
     140
    ],
    "flags": {},
-   "order": 8,
+   "order": 9,
    "mode": 0,
    "properties": {
     "Node name for S&R": "EmptySD3LatentImage"
@@ -476,7 +553,7 @@
     {
      "name": "width",
      "type": "INT",
-     "link": 5,
+     "link": 8,
      "widget": {
       "name": "width"
      }
@@ -484,7 +561,7 @@
     {
      "name": "height",
      "type": "INT",
-     "link": 6,
+     "link": 9,
      "widget": {
       "name": "height"
      }
@@ -503,7 +580,7 @@
      "name": "LATENT",
      "type": "LATENT",
      "links": [
-      10
+      13
      ],
      "slot_index": 0
     }
@@ -515,7 +592,7 @@
    ]
   },
   {
-   "id": 10,
+   "id": 11,
    "type": "KSampler",
    "pos": [
     1710,
@@ -526,7 +603,7 @@
     284
    ],
    "flags": {},
-   "order": 9,
+   "order": 10,
    "mode": 0,
    "properties": {
     "Node name for S&R": "KSampler"
@@ -535,7 +612,7 @@
     {
      "name": "model",
      "type": "MODEL",
-     "link": 7
+     "link": 10
     },
     {
      "name": "seed",
@@ -580,17 +657,17 @@
     {
      "name": "positive",
      "type": "CONDITIONING",
-     "link": 8
+     "link": 11
     },
     {
      "name": "negative",
      "type": "CONDITIONING",
-     "link": 9
+     "link": 12
     },
     {
      "name": "latent_image",
      "type": "LATENT",
-     "link": 10
+     "link": 13
     },
     {
      "name": "denoise",
@@ -606,7 +683,7 @@
      "name": "LATENT",
      "type": "LATENT",
      "links": [
-      11
+      14
      ],
      "slot_index": 0
     }
@@ -622,7 +699,7 @@
    ]
   },
   {
-   "id": 11,
+   "id": 12,
    "type": "VAEDecode",
    "pos": [
     2080,
@@ -633,7 +710,7 @@
     84
    ],
    "flags": {},
-   "order": 10,
+   "order": 11,
    "mode": 0,
    "properties": {
     "Node name for S&R": "VAEDecode"
@@ -642,12 +719,12 @@
     {
      "name": "samples",
      "type": "LATENT",
-     "link": 11
+     "link": 14
     },
     {
      "name": "vae",
      "type": "VAE",
-     "link": 12
+     "link": 15
     }
    ],
    "outputs": [
@@ -655,9 +732,9 @@
      "name": "IMAGE",
      "type": "IMAGE",
      "links": [
-      13,
-      15,
-      16
+      16,
+      18,
+      19
      ],
      "slot_index": 0
     }
@@ -665,7 +742,7 @@
    "widgets_values": []
   },
   {
-   "id": 12,
+   "id": 13,
    "type": "PreviewImage",
    "pos": [
     2450,
@@ -676,7 +753,7 @@
     362
    ],
    "flags": {},
-   "order": 11,
+   "order": 12,
    "mode": 0,
    "properties": {
     "Node name for S&R": "PreviewImage"
@@ -686,7 +763,7 @@
     {
      "name": "images",
      "type": "IMAGE",
-     "link": 13
+     "link": 16
     }
    ],
    "outputs": [
@@ -700,18 +777,18 @@
    "widgets_values": []
   },
   {
-   "id": 13,
+   "id": 14,
    "type": "LoadBackgroundRemovalModel",
    "pos": [
     20,
-    902
+    946
    ],
    "size": [
     320,
     88
    ],
    "flags": {},
-   "order": 12,
+   "order": 13,
    "mode": 0,
    "properties": {
     "Node name for S&R": "LoadBackgroundRemovalModel",
@@ -738,7 +815,7 @@
      "name": "bg_model",
      "type": "BACKGROUND_REMOVAL",
      "links": [
-      14
+      17
      ],
      "slot_index": 0
     }
@@ -748,18 +825,18 @@
    ]
   },
   {
-   "id": 14,
+   "id": 15,
    "type": "RemoveBackground",
    "pos": [
     390,
-    902
+    946
    ],
    "size": [
     320,
     84
    ],
    "flags": {},
-   "order": 13,
+   "order": 14,
    "mode": 0,
    "properties": {
     "Node name for S&R": "RemoveBackground"
@@ -768,12 +845,12 @@
     {
      "name": "bg_removal_model",
      "type": "BACKGROUND_REMOVAL",
-     "link": 14
+     "link": 17
     },
     {
      "name": "image",
      "type": "IMAGE",
-     "link": 15
+     "link": 18
     }
    ],
    "outputs": [
@@ -781,7 +858,7 @@
      "name": "mask",
      "type": "MASK",
      "links": [
-      19
+      22
      ],
      "slot_index": 0
     }
@@ -789,18 +866,18 @@
    "widgets_values": []
   },
   {
-   "id": 15,
+   "id": 16,
    "type": "SK_HDCutout",
    "pos": [
     760,
-    902
+    946
    ],
    "size": [
     320,
     318
    ],
    "flags": {},
-   "order": 14,
+   "order": 15,
    "mode": 0,
    "properties": {
     "Node name for S&R": "SK_HDCutout"
@@ -809,7 +886,7 @@
     {
      "name": "image",
      "type": "IMAGE",
-     "link": 16
+     "link": 19
     },
     {
      "name": "mode",
@@ -870,7 +947,7 @@
     {
      "name": "out_long_side",
      "type": "INT",
-     "link": 17,
+     "link": 20,
      "widget": {
       "name": "out_long_side"
      }
@@ -878,7 +955,7 @@
     {
      "name": "enabled",
      "type": "BOOLEAN",
-     "link": 18,
+     "link": 21,
      "widget": {
       "name": "enabled"
      }
@@ -886,7 +963,7 @@
     {
      "name": "foreground_mask",
      "type": "MASK",
-     "link": 19
+     "link": 22
     }
    ],
    "outputs": [
@@ -894,7 +971,7 @@
      "name": "image",
      "type": "IMAGE",
      "links": [
-      20
+      23
      ],
      "slot_index": 0
     },
@@ -907,7 +984,7 @@
    ],
    "widgets_values": [
     "mask_and_key",
-    0.08,
+    0.05,
     true,
     true,
     true,
@@ -918,18 +995,18 @@
    ]
   },
   {
-   "id": 16,
+   "id": 17,
    "type": "SK_SavePixelArt",
    "pos": [
     1200,
-    902
+    946
    ],
    "size": [
     320,
     514
    ],
    "flags": {},
-   "order": 15,
+   "order": 16,
    "mode": 0,
    "properties": {
     "Node name for S&R": "SK_SavePixelArt"
@@ -938,7 +1015,7 @@
     {
      "name": "images",
      "type": "IMAGE",
-     "link": 20
+     "link": 23
     },
     {
      "name": "filename_prefix",
@@ -1008,152 +1085,176 @@
   [
    2,
    2,
-   0,
+   6,
+   4,
+   2,
+   "FLOAT"
+  ],
+  [
+   3,
+   2,
    7,
-   0,
+   4,
+   3,
    "STRING"
   ],
   [
-   3,
-   5,
-   0,
-   7,
-   1,
-   "CLIP"
-  ],
-  [
    4,
-   7,
-   0,
-   8,
-   0,
-   "CONDITIONING"
-  ],
-  [
-   5,
-   2,
-   2,
-   9,
-   0,
-   "INT"
-  ],
-  [
-   6,
-   2,
-   3,
-   9,
-   1,
-   "INT"
-  ],
-  [
-   7,
    4,
    0,
-   10,
+   5,
    0,
    "MODEL"
   ],
   [
-   8,
-   7,
+   5,
+   2,
    0,
+   8,
+   0,
+   "STRING"
+  ],
+  [
+   6,
+   6,
+   0,
+   8,
+   1,
+   "CLIP"
+  ],
+  [
+   7,
+   8,
+   0,
+   9,
+   0,
+   "CONDITIONING"
+  ],
+  [
+   8,
+   2,
+   2,
    10,
+   0,
+   "INT"
+  ],
+  [
+   9,
+   2,
+   3,
+   10,
+   1,
+   "INT"
+  ],
+  [
+   10,
+   5,
+   0,
+   11,
+   0,
+   "MODEL"
+  ],
+  [
+   11,
+   8,
+   0,
+   11,
    6,
    "CONDITIONING"
-  ],
-  [
-   9,
-   8,
-   0,
-   10,
-   7,
-   "CONDITIONING"
-  ],
-  [
-   10,
-   9,
-   0,
-   10,
-   8,
-   "LATENT"
-  ],
-  [
-   11,
-   10,
-   0,
-   11,
-   0,
-   "LATENT"
   ],
   [
    12,
-   6,
+   9,
    0,
    11,
+   7,
+   "CONDITIONING"
+  ],
+  [
+   13,
+   10,
+   0,
+   11,
+   8,
+   "LATENT"
+  ],
+  [
+   14,
+   11,
+   0,
+   12,
+   0,
+   "LATENT"
+  ],
+  [
+   15,
+   7,
+   0,
+   12,
    1,
    "VAE"
   ],
   [
-   13,
-   11,
-   0,
+   16,
    12,
    0,
-   "IMAGE"
-  ],
-  [
-   14,
    13,
-   0,
-   14,
-   0,
-   "BACKGROUND_REMOVAL"
-  ],
-  [
-   15,
-   11,
-   0,
-   14,
-   1,
-   "IMAGE"
-  ],
-  [
-   16,
-   11,
-   0,
-   15,
    0,
    "IMAGE"
   ],
   [
    17,
+   14,
+   0,
+   15,
+   0,
+   "BACKGROUND_REMOVAL"
+  ],
+  [
+   18,
+   12,
+   0,
+   15,
+   1,
+   "IMAGE"
+  ],
+  [
+   19,
+   12,
+   0,
+   16,
+   0,
+   "IMAGE"
+  ],
+  [
+   20,
    2,
    4,
-   15,
+   16,
    8,
    "INT"
   ],
   [
-   18,
+   21,
    2,
    5,
-   15,
+   16,
    9,
    "BOOLEAN"
   ],
   [
-   19,
-   14,
-   0,
+   22,
    15,
+   0,
+   16,
    10,
    "MASK"
   ],
   [
-   20,
-   15,
-   0,
+   23,
    16,
+   0,
+   17,
    0,
    "IMAGE"
   ]
@@ -1166,7 +1267,7 @@
     0,
     0,
     460,
-    712
+    756
    ],
    "color": "#3f789e",
    "font_size": 24,
@@ -1190,7 +1291,7 @@
    "title": "3 · Soft-edged cutout",
    "bounding": [
     0,
-    832,
+    876,
     1100,
     418
    ],
@@ -1203,7 +1304,7 @@
    "title": "4 · Save",
    "bounding": [
     1180,
-    832,
+    876,
     360,
     614
    ],

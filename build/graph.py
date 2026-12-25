@@ -19,6 +19,7 @@ def embed_model_links(ui):
     """Record where each loader's model comes from, so ComfyUI's "missing models" panel can link to it."""
     for node in ui["nodes"]:
         used = [MODELS[v] for v in node.get("widgets_values") or [] if isinstance(v, str) and v in MODELS]
+        used = [m for m in used if m["url"]]        # by-hand downloads have no direct link
         if used:
             node["properties"]["models"] = [{k: m[k] for k in ("name", "url", "directory")} for m in used]
     return ui

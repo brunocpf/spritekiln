@@ -198,7 +198,11 @@
    ],
    "scale": 16,
    "method": "dominant",
-   "pre_colors": 48
+   "pre_colors": 48,
+   "colors": [
+    "2",
+    6
+   ]
   },
   "_meta": {
    "title": "SK_PixelPerfect"
@@ -219,7 +223,11 @@
    "preset": "PICO-8",
    "dither": "none",
    "dither_strength": 0.5,
-   "shared_palette": true
+   "shared_palette": true,
+   "style_palette": [
+    "2",
+    11
+   ]
   },
   "_meta": {
    "title": "SK_Palette"

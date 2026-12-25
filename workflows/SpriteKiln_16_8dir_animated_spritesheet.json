@@ -1331,7 +1331,7 @@
    ],
    "size": [
     320,
-    262
+    284
    ],
    "flags": {},
    "order": 23,
@@ -1402,6 +1402,11 @@
      "name": "reference",
      "type": "IMAGE",
      "link": 30
+    },
+    {
+     "name": "colors",
+     "type": "INT",
+     "link": null
     }
    ],
    "outputs": [
@@ -1612,6 +1617,11 @@
      "widget": {
       "name": "hex_palette"
      }
+    },
+    {
+     "name": "style_palette",
+     "type": "STRING",
+     "link": null
     }
    ],
    "outputs": [
@@ -2962,7 +2972,7 @@
    ],
    "size": [
     320,
-    262
+    284
    ],
    "flags": {},
    "order": 44,
@@ -3033,6 +3043,11 @@
      "name": "reference",
      "type": "IMAGE",
      "link": 67
+    },
+    {
+     "name": "colors",
+     "type": "INT",
+     "link": null
     }
    ],
    "outputs": [
@@ -3243,6 +3258,11 @@
      "widget": {
       "name": "hex_palette"
      }
+    },
+    {
+     "name": "style_palette",
+     "type": "STRING",
+     "link": null
     }
    ],
    "outputs": [

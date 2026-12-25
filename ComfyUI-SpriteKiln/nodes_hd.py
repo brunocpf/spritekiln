@@ -10,6 +10,7 @@ from PIL import Image
 import folder_paths
 
 from . import sk_core as core
+from .style_loras import style_lora
 
 CAT = "SpriteKiln/hd"
 
@@ -46,6 +47,9 @@ HD_STYLES = {
     "item / icon (HD)": (
         "polished 2D game item icon of {subject}, single object, centered, painterly shading, clean outline",
         1024, 1024, 256, True),
+    "fantasy item (dark, detailed)": (
+        "dark fantasy 2D game item icon of {subject}, single object, centered, detailed painterly shading, clean outline",
+        1024, 1024, 256, True),
     "VFX / effect (HD)": (
         "2D game visual effect of {subject}, bright glowing hand-painted energy, on a plain solid black background",
         1024, 1024, 512, False),
@@ -76,13 +80,17 @@ class SK_HDStylePreset:
             "extra": ("STRING", {"default": ""}),
         }}
 
-    RETURN_TYPES = ("STRING", "STRING", "INT", "INT", "INT", "BOOLEAN")
-    RETURN_NAMES = ("prompt", "negative", "gen_width", "gen_height", "out_long_side", "transparent")
+    RETURN_TYPES = ("STRING", "STRING", "INT", "INT", "INT", "BOOLEAN", "FLOAT", "STRING")
+    RETURN_NAMES = ("prompt", "negative", "gen_width", "gen_height", "out_long_side", "transparent", "lora_strength",
+                    "style_lora")
     FUNCTION = "run"
     CATEGORY = CAT
 
     def run(self, subject, style, background, out_long_side, extra):
         tpl, gw, gh, ols, transparent = HD_STYLES[style]
+        own = style_lora(style)
+        if own:
+            tpl = own["template"]
         prompt = tpl.format(subject=subject.strip())
         if background == "auto":
             background = "white" if transparent else "scene"
@@ -91,7 +99,8 @@ class SK_HDStylePreset:
             transparent = True
         if extra.strip():
             prompt += ", " + extra.strip()
-        return prompt, HD_NEG, gw, gh, out_long_side or ols, transparent
+        return (prompt, HD_NEG, gw, gh, out_long_side or ols, transparent, float(own["strength"]) if own else 0.0,
+                own["file"] if own else "")
 
 
 def _resize_rgba(rgb, a, w, h):

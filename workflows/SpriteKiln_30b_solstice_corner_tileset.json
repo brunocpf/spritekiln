@@ -1,0 +1,1441 @@
+{
+ "id": "spritekiln-30b_solstice_corner_tileset",
+ "revision": 0,
+ "last_node_id": 17,
+ "last_link_id": 19,
+ "nodes": [
+  {
+   "id": 1,
+   "type": "MarkdownNote",
+   "pos": [
+    20,
+    70
+   ],
+   "size": [
+    420,
+    380
+   ],
+   "flags": {},
+   "order": 0,
+   "mode": 0,
+   "properties": {
+    "Node name for S&R": "MarkdownNote"
+   },
+   "title": "Note",
+   "inputs": [],
+   "outputs": [],
+   "widgets_values": [
+    "## Solstice tileset\nThe **first material** lies on top of the second. Tile order matches **wang16** in workflow 13: top-left 1 + top-right 2 + bottom-left 4 + bottom-right 8, set where the first material is.\n\n`mode`: *compose* keeps each material the same in every tile, *sheet* draws freer borders.\n\n**Needs** the node pack [comfyui-pixel-art-nodes](https://github.com/thalismind/comfyui-pixel-art-nodes) with its `requirements.txt` installed in ComfyUI's Python. It downloads the models (about 0.8 GB) on the first run. Solstice 62M is Apache-2.0; its text encoder comes under Google's Gemma terms."
+   ],
+   "color": "#432",
+   "bgcolor": "#653"
+  },
+  {
+   "id": 2,
+   "type": "PixelArtModelPicker",
+   "pos": [
+    560,
+    70
+   ],
+   "size": [
+    320,
+    166
+   ],
+   "flags": {},
+   "order": 1,
+   "mode": 0,
+   "properties": {
+    "Node name for S&R": "PixelArtModelPicker"
+   },
+   "title": "Solstice 62M",
+   "inputs": [
+    {
+     "name": "family",
+     "type": "COMBO",
+     "link": null,
+     "widget": {
+      "name": "family"
+     }
+    },
+    {
+     "name": "release",
+     "type": "COMBO",
+     "link": null,
+     "widget": {
+      "name": "release"
+     }
+    },
+    {
+     "name": "weight",
+     "type": "COMBO",
+     "link": null,
+     "widget": {
+      "name": "weight"
+     }
+    },
+    {
+     "name": "student",
+     "type": "COMBO",
+     "link": null,
+     "widget": {
+      "name": "student"
+     }
+    }
+   ],
+   "outputs": [
+    {
+     "name": "PIXEL_MODEL",
+     "type": "PIXEL_MODEL",
+     "links": [
+      1
+     ],
+     "slot_index": 0
+    }
+   ],
+   "widgets_values": [
+    "Solstice",
+    "d62-1211",
+    "safetensors",
+    "teacher"
+   ]
+  },
+  {
+   "id": 3,
+   "type": "PixelArtTextEncoderLoader",
+   "pos": [
+    560,
+    276
+   ],
+   "size": [
+    320,
+    140
+   ],
+   "flags": {},
+   "order": 2,
+   "mode": 0,
+   "properties": {
+    "Node name for S&R": "PixelArtTextEncoderLoader"
+   },
+   "title": "Text encoder (Prism 140M)",
+   "inputs": [
+    {
+     "name": "encoder",
+     "type": "COMBO",
+     "link": null,
+     "widget": {
+      "name": "encoder"
+     }
+    },
+    {
+     "name": "weight_dtype",
+     "type": "COMBO",
+     "link": null,
+     "widget": {
+      "name": "weight_dtype"
+     }
+    },
+    {
+     "name": "allow_download",
+     "type": "BOOLEAN",
+     "link": null,
+     "widget": {
+      "name": "allow_download"
+     }
+    }
+   ],
+   "outputs": [
+    {
+     "name": "CLIP",
+     "type": "CLIP",
+     "links": [
+      3
+     ],
+     "slot_index": 0
+    }
+   ],
+   "widgets_values": [
+    "Solstice Prism 140M",
+    "default",
+    true
+   ]
+  },
+  {
+   "id": 4,
+   "type": "PixelArtLoRA",
+   "pos": [
+    930,
+    70
+   ],
+   "size": [
+    320,
+    114
+   ],
+   "flags": {},
+   "order": 3,
+   "mode": 0,
+   "properties": {
+    "Node name for S&R": "PixelArtLoRA",
+    "models": [
+     {
+      "name": "solstice_tileset.safetensors",
+      "url": "https://huggingface.co/ThalisAI/solstice-tileset-lora/resolve/main/tileset.safetensors",
+      "directory": "loras"
+     }
+    ]
+   },
+   "title": "Solstice Tileset LoRA",
+   "inputs": [
+    {
+     "name": "model",
+     "type": "PIXEL_MODEL",
+     "link": 1
+    },
+    {
+     "name": "adapter",
+     "type": "COMBO",
+     "link": null,
+     "widget": {
+      "name": "adapter"
+     }
+    },
+    {
+     "name": "strength",
+     "type": "FLOAT",
+     "link": null,
+     "widget": {
+      "name": "strength"
+     }
+    }
+   ],
+   "outputs": [
+    {
+     "name": "PIXEL_MODEL",
+     "type": "PIXEL_MODEL",
+     "links": [
+      2
+     ],
+     "slot_index": 0
+    }
+   ],
+   "widgets_values": [
+    "solstice_tileset.safetensors",
+    1.0
+   ]
+  },
+  {
+   "id": 5,
+   "type": "PixelArtTilesetSampler",
+   "pos": [
+    1300,
+    70
+   ],
+   "size": [
+    320,
+    496
+   ],
+   "flags": {},
+   "order": 4,
+   "mode": 0,
+   "properties": {
+    "Node name for S&R": "PixelArtTilesetSampler"
+   },
+   "inputs": [
+    {
+     "name": "model",
+     "type": "PIXEL_MODEL",
+     "link": 2
+    },
+    {
+     "name": "clip",
+     "type": "CLIP",
+     "link": 3
+    },
+    {
+     "name": "first_material",
+     "type": "STRING",
+     "link": null,
+     "widget": {
+      "name": "first_material"
+     }
+    },
+    {
+     "name": "second_material",
+     "type": "STRING",
+     "link": null,
+     "widget": {
+      "name": "second_material"
+     }
+    },
+    {
+     "name": "mode",
+     "type": "COMBO",
+     "link": null,
+     "widget": {
+      "name": "mode"
+     }
+    },
+    {
+     "name": "seed",
+     "type": "INT",
+     "link": null,
+     "widget": {
+      "name": "seed"
+     }
+    },
+    {
+     "name": "steps",
+     "type": "INT",
+     "link": null,
+     "widget": {
+      "name": "steps"
+     }
+    },
+    {
+     "name": "guidance",
+     "type": "FLOAT",
+     "link": null,
+     "widget": {
+      "name": "guidance"
+     }
+    },
+    {
+     "name": "preview_every",
+     "type": "INT",
+     "link": null,
+     "widget": {
+      "name": "preview_every"
+     }
+    },
+    {
+     "name": "seam_px",
+     "type": "INT",
+     "link": null,
+     "widget": {
+      "name": "seam_px"
+     }
+    },
+    {
+     "name": "tries",
+     "type": "INT",
+     "link": null,
+     "widget": {
+      "name": "tries"
+     }
+    },
+    {
+     "name": "solver",
+     "type": "COMBO",
+     "link": null,
+     "widget": {
+      "name": "solver"
+     }
+    },
+    {
+     "name": "scheduler",
+     "type": "COMBO",
+     "link": null,
+     "widget": {
+      "name": "scheduler"
+     }
+    },
+    {
+     "name": "shift",
+     "type": "FLOAT",
+     "link": null,
+     "widget": {
+      "name": "shift"
+     }
+    },
+    {
+     "name": "cuda_graph",
+     "type": "BOOLEAN",
+     "link": null,
+     "widget": {
+      "name": "cuda_graph"
+     }
+    },
+    {
+     "name": "core_loops",
+     "type": "INT",
+     "link": null,
+     "widget": {
+      "name": "core_loops"
+     }
+    },
+    {
+     "name": "guides",
+     "type": "PIXEL_GUIDE",
+     "link": null
+    },
+    {
+     "name": "batch_size",
+     "type": "INT",
+     "link": null,
+     "widget": {
+      "name": "batch_size"
+     }
+    }
+   ],
+   "outputs": [
+    {
+     "name": "tiles",
+     "type": "IMAGE",
+     "links": [
+      4,
+      5,
+      6,
+      7
+     ],
+     "slot_index": 0
+    },
+    {
+     "name": "sheet",
+     "type": "IMAGE",
+     "links": [
+      17
+     ],
+     "slot_index": 1
+    },
+    {
+     "name": "seed",
+     "type": "INT",
+     "links": [],
+     "slot_index": 2
+    }
+   ],
+   "widgets_values": [
+    "grey cobblestones",
+    "green moss",
+    "compose",
+    1234,
+    "randomize",
+    0,
+    4.0,
+    2,
+    4,
+    3,
+    "checkpoint",
+    "pixel_art_uniform",
+    1.0,
+    false,
+    0,
+    1
+   ]
+  },
+  {
+   "id": 6,
+   "type": "ImageFromBatch",
+   "pos": [
+    20,
+    786
+   ],
+   "size": [
+    320,
+    114
+   ],
+   "flags": {},
+   "order": 5,
+   "mode": 0,
+   "properties": {
+    "Node name for S&R": "ImageFromBatch"
+   },
+   "title": "Tiles 0–3",
+   "inputs": [
+    {
+     "name": "image",
+     "type": "IMAGE",
+     "link": 4
+    },
+    {
+     "name": "batch_index",
+     "type": "INT",
+     "link": null,
+     "widget": {
+      "name": "batch_index"
+     }
+    },
+    {
+     "name": "length",
+     "type": "INT",
+     "link": null,
+     "widget": {
+      "name": "length"
+     }
+    }
+   ],
+   "outputs": [
+    {
+     "name": "IMAGE",
+     "type": "IMAGE",
+     "links": [
+      8
+     ],
+     "slot_index": 0
+    }
+   ],
+   "widgets_values": [
+    0,
+    4
+   ]
+  },
+  {
+   "id": 7,
+   "type": "ImageFromBatch",
+   "pos": [
+    20,
+    940
+   ],
+   "size": [
+    320,
+    114
+   ],
+   "flags": {},
+   "order": 6,
+   "mode": 0,
+   "properties": {
+    "Node name for S&R": "ImageFromBatch"
+   },
+   "title": "Tiles 8–11",
+   "inputs": [
+    {
+     "name": "image",
+     "type": "IMAGE",
+     "link": 5
+    },
+    {
+     "name": "batch_index",
+     "type": "INT",
+     "link": null,
+     "widget": {
+      "name": "batch_index"
+     }
+    },
+    {
+     "name": "length",
+     "type": "INT",
+     "link": null,
+     "widget": {
+      "name": "length"
+     }
+    }
+   ],
+   "outputs": [
+    {
+     "name": "IMAGE",
+     "type": "IMAGE",
+     "links": [
+      9
+     ],
+     "slot_index": 0
+    }
+   ],
+   "widgets_values": [
+    8,
+    4
+   ]
+  },
+  {
+   "id": 8,
+   "type": "ImageFromBatch",
+   "pos": [
+    20,
+    1094
+   ],
+   "size": [
+    320,
+    114
+   ],
+   "flags": {},
+   "order": 7,
+   "mode": 0,
+   "properties": {
+    "Node name for S&R": "ImageFromBatch"
+   },
+   "title": "Tiles 4–7",
+   "inputs": [
+    {
+     "name": "image",
+     "type": "IMAGE",
+     "link": 6
+    },
+    {
+     "name": "batch_index",
+     "type": "INT",
+     "link": null,
+     "widget": {
+      "name": "batch_index"
+     }
+    },
+    {
+     "name": "length",
+     "type": "INT",
+     "link": null,
+     "widget": {
+      "name": "length"
+     }
+    }
+   ],
+   "outputs": [
+    {
+     "name": "IMAGE",
+     "type": "IMAGE",
+     "links": [
+      11
+     ],
+     "slot_index": 0
+    }
+   ],
+   "widgets_values": [
+    4,
+    4
+   ]
+  },
+  {
+   "id": 9,
+   "type": "ImageFromBatch",
+   "pos": [
+    20,
+    1248
+   ],
+   "size": [
+    320,
+    114
+   ],
+   "flags": {},
+   "order": 8,
+   "mode": 0,
+   "properties": {
+    "Node name for S&R": "ImageFromBatch"
+   },
+   "title": "Tiles 12–15",
+   "inputs": [
+    {
+     "name": "image",
+     "type": "IMAGE",
+     "link": 7
+    },
+    {
+     "name": "batch_index",
+     "type": "INT",
+     "link": null,
+     "widget": {
+      "name": "batch_index"
+     }
+    },
+    {
+     "name": "length",
+     "type": "INT",
+     "link": null,
+     "widget": {
+      "name": "length"
+     }
+    }
+   ],
+   "outputs": [
+    {
+     "name": "IMAGE",
+     "type": "IMAGE",
+     "links": [
+      13
+     ],
+     "slot_index": 0
+    }
+   ],
+   "widgets_values": [
+    12,
+    4
+   ]
+  },
+  {
+   "id": 10,
+   "type": "ImageBatch",
+   "pos": [
+    390,
+    786
+   ],
+   "size": [
+    320,
+    84
+   ],
+   "flags": {},
+   "order": 9,
+   "mode": 0,
+   "properties": {
+    "Node name for S&R": "ImageBatch"
+   },
+   "inputs": [
+    {
+     "name": "image1",
+     "type": "IMAGE",
+     "link": 8
+    },
+    {
+     "name": "image2",
+     "type": "IMAGE",
+     "link": 9
+    }
+   ],
+   "outputs": [
+    {
+     "name": "IMAGE",
+     "type": "IMAGE",
+     "links": [
+      10
+     ],
+     "slot_index": 0
+    }
+   ],
+   "widgets_values": []
+  },
+  {
+   "id": 11,
+   "type": "ImageBatch",
+   "pos": [
+    760,
+    786
+   ],
+   "size": [
+    320,
+    84
+   ],
+   "flags": {},
+   "order": 10,
+   "mode": 0,
+   "properties": {
+    "Node name for S&R": "ImageBatch"
+   },
+   "inputs": [
+    {
+     "name": "image1",
+     "type": "IMAGE",
+     "link": 10
+    },
+    {
+     "name": "image2",
+     "type": "IMAGE",
+     "link": 11
+    }
+   ],
+   "outputs": [
+    {
+     "name": "IMAGE",
+     "type": "IMAGE",
+     "links": [
+      12
+     ],
+     "slot_index": 0
+    }
+   ],
+   "widgets_values": []
+  },
+  {
+   "id": 12,
+   "type": "ImageBatch",
+   "pos": [
+    1130,
+    786
+   ],
+   "size": [
+    320,
+    84
+   ],
+   "flags": {},
+   "order": 11,
+   "mode": 0,
+   "properties": {
+    "Node name for S&R": "ImageBatch"
+   },
+   "inputs": [
+    {
+     "name": "image1",
+     "type": "IMAGE",
+     "link": 12
+    },
+    {
+     "name": "image2",
+     "type": "IMAGE",
+     "link": 13
+    }
+   ],
+   "outputs": [
+    {
+     "name": "IMAGE",
+     "type": "IMAGE",
+     "links": [
+      14
+     ],
+     "slot_index": 0
+    }
+   ],
+   "widgets_values": []
+  },
+  {
+   "id": 13,
+   "type": "SK_SpriteSheet",
+   "pos": [
+    1500,
+    786
+   ],
+   "size": [
+    320,
+    114
+   ],
+   "flags": {},
+   "order": 12,
+   "mode": 0,
+   "properties": {
+    "Node name for S&R": "SK_SpriteSheet"
+   },
+   "inputs": [
+    {
+     "name": "images",
+     "type": "IMAGE",
+     "link": 14
+    },
+    {
+     "name": "columns",
+     "type": "INT",
+     "link": null,
+     "widget": {
+      "name": "columns"
+     }
+    },
+    {
+     "name": "padding",
+     "type": "INT",
+     "link": null,
+     "widget": {
+      "name": "padding"
+     }
+    }
+   ],
+   "outputs": [
+    {
+     "name": "sheet",
+     "type": "IMAGE",
+     "links": [
+      15
+     ],
+     "slot_index": 0
+    }
+   ],
+   "widgets_values": [
+    4,
+    0
+   ]
+  },
+  {
+   "id": 14,
+   "type": "SK_Palette",
+   "pos": [
+    1870,
+    786
+   ],
+   "size": [
+    320,
+    288
+   ],
+   "flags": {},
+   "order": 13,
+   "mode": 0,
+   "properties": {
+    "Node name for S&R": "SK_Palette"
+   },
+   "title": "Clean colours",
+   "inputs": [
+    {
+     "name": "image",
+     "type": "IMAGE",
+     "link": 15
+    },
+    {
+     "name": "source",
+     "type": "COMBO",
+     "link": null,
+     "widget": {
+      "name": "source"
+     }
+    },
+    {
+     "name": "colors",
+     "type": "INT",
+     "link": null,
+     "widget": {
+      "name": "colors"
+     }
+    },
+    {
+     "name": "preset",
+     "type": "COMBO",
+     "link": null,
+     "widget": {
+      "name": "preset"
+     }
+    },
+    {
+     "name": "dither",
+     "type": "COMBO",
+     "link": null,
+     "widget": {
+      "name": "dither"
+     }
+    },
+    {
+     "name": "dither_strength",
+     "type": "FLOAT",
+     "link": null,
+     "widget": {
+      "name": "dither_strength"
+     }
+    },
+    {
+     "name": "shared_palette",
+     "type": "BOOLEAN",
+     "link": null,
+     "widget": {
+      "name": "shared_palette"
+     }
+    },
+    {
+     "name": "palette_image",
+     "type": "IMAGE",
+     "link": null
+    },
+    {
+     "name": "hex_palette",
+     "type": "STRING",
+     "link": null,
+     "widget": {
+      "name": "hex_palette"
+     }
+    },
+    {
+     "name": "style_palette",
+     "type": "STRING",
+     "link": null
+    }
+   ],
+   "outputs": [
+    {
+     "name": "image",
+     "type": "IMAGE",
+     "links": [
+      16,
+      18
+     ],
+     "slot_index": 0
+    },
+    {
+     "name": "palette",
+     "type": "IMAGE",
+     "links": [],
+     "slot_index": 1
+    },
+    {
+     "name": "hex",
+     "type": "STRING",
+     "links": [],
+     "slot_index": 2
+    }
+   ],
+   "widgets_values": [
+    "auto",
+    32,
+    "PICO-8",
+    "none",
+    0.5,
+    true,
+    ""
+   ]
+  },
+  {
+   "id": 15,
+   "type": "SK_SavePixelArt",
+   "pos": [
+    2240,
+    786
+   ],
+   "size": [
+    320,
+    514
+   ],
+   "flags": {},
+   "order": 14,
+   "mode": 0,
+   "properties": {
+    "Node name for S&R": "SK_SavePixelArt"
+   },
+   "inputs": [
+    {
+     "name": "images",
+     "type": "IMAGE",
+     "link": 16
+    },
+    {
+     "name": "filename_prefix",
+     "type": "STRING",
+     "link": null,
+     "widget": {
+      "name": "filename_prefix"
+     }
+    },
+    {
+     "name": "upscale",
+     "type": "INT",
+     "link": null,
+     "widget": {
+      "name": "upscale"
+     }
+    },
+    {
+     "name": "as_animation",
+     "type": "BOOLEAN",
+     "link": null,
+     "widget": {
+      "name": "as_animation"
+     }
+    },
+    {
+     "name": "fps",
+     "type": "FLOAT",
+     "link": null,
+     "widget": {
+      "name": "fps"
+     }
+    },
+    {
+     "name": "sheet_columns",
+     "type": "INT",
+     "link": null,
+     "widget": {
+      "name": "sheet_columns"
+     }
+    },
+    {
+     "name": "row_names",
+     "type": "STRING",
+     "link": null
+    }
+   ],
+   "outputs": [],
+   "widgets_values": [
+    "spritekiln/solstice_wang16",
+    8,
+    false,
+    8.0,
+    0
+   ]
+  },
+  {
+   "id": 16,
+   "type": "SK_Palette",
+   "pos": [
+    2240,
+    1340
+   ],
+   "size": [
+    320,
+    288
+   ],
+   "flags": {},
+   "order": 15,
+   "mode": 0,
+   "properties": {
+    "Node name for S&R": "SK_Palette"
+   },
+   "title": "Same colours for the map",
+   "inputs": [
+    {
+     "name": "image",
+     "type": "IMAGE",
+     "link": 17
+    },
+    {
+     "name": "source",
+     "type": "COMBO",
+     "link": null,
+     "widget": {
+      "name": "source"
+     }
+    },
+    {
+     "name": "colors",
+     "type": "INT",
+     "link": null,
+     "widget": {
+      "name": "colors"
+     }
+    },
+    {
+     "name": "preset",
+     "type": "COMBO",
+     "link": null,
+     "widget": {
+      "name": "preset"
+     }
+    },
+    {
+     "name": "dither",
+     "type": "COMBO",
+     "link": null,
+     "widget": {
+      "name": "dither"
+     }
+    },
+    {
+     "name": "dither_strength",
+     "type": "FLOAT",
+     "link": null,
+     "widget": {
+      "name": "dither_strength"
+     }
+    },
+    {
+     "name": "shared_palette",
+     "type": "BOOLEAN",
+     "link": null,
+     "widget": {
+      "name": "shared_palette"
+     }
+    },
+    {
+     "name": "palette_image",
+     "type": "IMAGE",
+     "link": 18
+    },
+    {
+     "name": "hex_palette",
+     "type": "STRING",
+     "link": null,
+     "widget": {
+      "name": "hex_palette"
+     }
+    },
+    {
+     "name": "style_palette",
+     "type": "STRING",
+     "link": null
+    }
+   ],
+   "outputs": [
+    {
+     "name": "image",
+     "type": "IMAGE",
+     "links": [
+      19
+     ],
+     "slot_index": 0
+    },
+    {
+     "name": "palette",
+     "type": "IMAGE",
+     "links": [],
+     "slot_index": 1
+    },
+    {
+     "name": "hex",
+     "type": "STRING",
+     "links": [],
+     "slot_index": 2
+    }
+   ],
+   "widgets_values": [
+    "palette_image",
+    32,
+    "PICO-8",
+    "none",
+    0.5,
+    true,
+    ""
+   ]
+  },
+  {
+   "id": 17,
+   "type": "SK_SavePixelArt",
+   "pos": [
+    2610,
+    786
+   ],
+   "size": [
+    320,
+    514
+   ],
+   "flags": {},
+   "order": 16,
+   "mode": 0,
+   "properties": {
+    "Node name for S&R": "SK_SavePixelArt"
+   },
+   "inputs": [
+    {
+     "name": "images",
+     "type": "IMAGE",
+     "link": 19
+    },
+    {
+     "name": "filename_prefix",
+     "type": "STRING",
+     "link": null,
+     "widget": {
+      "name": "filename_prefix"
+     }
+    },
+    {
+     "name": "upscale",
+     "type": "INT",
+     "link": null,
+     "widget": {
+      "name": "upscale"
+     }
+    },
+    {
+     "name": "as_animation",
+     "type": "BOOLEAN",
+     "link": null,
+     "widget": {
+      "name": "as_animation"
+     }
+    },
+    {
+     "name": "fps",
+     "type": "FLOAT",
+     "link": null,
+     "widget": {
+      "name": "fps"
+     }
+    },
+    {
+     "name": "sheet_columns",
+     "type": "INT",
+     "link": null,
+     "widget": {
+      "name": "sheet_columns"
+     }
+    },
+    {
+     "name": "row_names",
+     "type": "STRING",
+     "link": null
+    }
+   ],
+   "outputs": [],
+   "widgets_values": [
+    "spritekiln/solstice_example_map",
+    8,
+    false,
+    8.0,
+    0
+   ]
+  }
+ ],
+ "links": [
+  [
+   1,
+   2,
+   0,
+   4,
+   0,
+   "PIXEL_MODEL"
+  ],
+  [
+   2,
+   4,
+   0,
+   5,
+   0,
+   "PIXEL_MODEL"
+  ],
+  [
+   3,
+   3,
+   0,
+   5,
+   1,
+   "CLIP"
+  ],
+  [
+   4,
+   5,
+   0,
+   6,
+   0,
+   "IMAGE"
+  ],
+  [
+   5,
+   5,
+   0,
+   7,
+   0,
+   "IMAGE"
+  ],
+  [
+   6,
+   5,
+   0,
+   8,
+   0,
+   "IMAGE"
+  ],
+  [
+   7,
+   5,
+   0,
+   9,
+   0,
+   "IMAGE"
+  ],
+  [
+   8,
+   6,
+   0,
+   10,
+   0,
+   "IMAGE"
+  ],
+  [
+   9,
+   7,
+   0,
+   10,
+   1,
+   "IMAGE"
+  ],
+  [
+   10,
+   10,
+   0,
+   11,
+   0,
+   "IMAGE"
+  ],
+  [
+   11,
+   8,
+   0,
+   11,
+   1,
+   "IMAGE"
+  ],
+  [
+   12,
+   11,
+   0,
+   12,
+   0,
+   "IMAGE"
+  ],
+  [
+   13,
+   9,
+   0,
+   12,
+   1,
+   "IMAGE"
+  ],
+  [
+   14,
+   12,
+   0,
+   13,
+   0,
+   "IMAGE"
+  ],
+  [
+   15,
+   13,
+   0,
+   14,
+   0,
+   "IMAGE"
+  ],
+  [
+   16,
+   14,
+   0,
+   15,
+   0,
+   "IMAGE"
+  ],
+  [
+   17,
+   5,
+   1,
+   16,
+   0,
+   "IMAGE"
+  ],
+  [
+   18,
+   14,
+   0,
+   16,
+   7,
+   "IMAGE"
+  ],
+  [
+   19,
+   16,
+   0,
+   17,
+   0,
+   "IMAGE"
+  ]
+ ],
+ "groups": [
+  {
+   "id": 1,
+   "title": "1 · Materials",
+   "bounding": [
+    0,
+    0,
+    460,
+    480
+   ],
+   "color": "#3f789e",
+   "font_size": 24,
+   "flags": {}
+  },
+  {
+   "id": 2,
+   "title": "2 · Generate (Solstice + Tileset LoRA)",
+   "bounding": [
+    540,
+    0,
+    1100,
+    596
+   ],
+   "color": "#8A8",
+   "font_size": 24,
+   "flags": {}
+  },
+  {
+   "id": 3,
+   "title": "3 · Save",
+   "bounding": [
+    0,
+    716,
+    2950,
+    942
+   ],
+   "color": "#b06634",
+   "font_size": 24,
+   "flags": {}
+  }
+ ],
+ "config": {},
+ "extra": {
+  "ds": {
+   "scale": 0.55,
+   "offset": [
+    40,
+    40
+   ]
+  },
+  "spritekiln": {
+   "title": "Solstice – AI corner tileset, 16 tiles (optional)",
+   "description": "Two materials in, 16 matching 32×32 tiles out, in the same order as wang16 in workflow 13."
+  }
+ },
+ "version": 0.4
+}

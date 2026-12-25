@@ -1419,7 +1419,7 @@
    ],
    "size": [
     320,
-    262
+    284
    ],
    "flags": {},
    "order": 26,
@@ -1489,6 +1489,11 @@
     {
      "name": "reference",
      "type": "IMAGE",
+     "link": null
+    },
+    {
+     "name": "colors",
+     "type": "INT",
      "link": null
     }
    ],
@@ -1606,6 +1611,11 @@
      "widget": {
       "name": "hex_palette"
      }
+    },
+    {
+     "name": "style_palette",
+     "type": "STRING",
+     "link": null
     }
    ],
    "outputs": [

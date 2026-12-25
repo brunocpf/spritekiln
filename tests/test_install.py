@@ -57,7 +57,7 @@ def test_repo_root_loads_as_custom_node():
             if before:
                 sys.modules["folder_paths"] = before
         nodes = [k for k in pack.NODE_CLASS_MAPPINGS if k.startswith("SK_")]
-        assert len(nodes) == 41, len(nodes)
+        assert len(nodes) == 45, len(nodes)
         assert "spritekiln_example_sprite.png" in os.listdir(inputs), "example images reach the input folder"
 
 
@@ -111,6 +111,9 @@ def test_every_model_a_workflow_uses_is_downloadable_and_linked():
             for v in n.get("widgets_values") or []:
                 if isinstance(v, str) and v.endswith((".safetensors", ".gguf")):
                     assert v in manifest, (f, v)
+                    if not manifest[v]["url"]:          # a download by hand: the notes say where from
+                        assert manifest[v]["page"] and not any(m["name"] == v for m in n["properties"].get("models", [])), (f, v)
+                        continue
                     link = {k: manifest[v][k] for k in ("name", "url", "directory")}
                     assert link in n["properties"].get("models", []), (f, v)
 

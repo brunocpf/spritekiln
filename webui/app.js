@@ -3,17 +3,20 @@
 
 // ---- constants -------------------------------------------------------------------------------
 const GROUPS = [
-  ["Create", ["01", "02", "03"]],
+  ["Create", ["01", "01b", "01c", "01d", "02", "03", "29", "30"]],
   ["Edit", ["04", "05", "14", "21"]],
   ["Directions", ["06", "07", "08"]],
-  ["Animate", ["10", "11", "19", "16", "09", "09b", "17", "18", "15"]],
-  ["Tiles", ["12", "13", "20"]],
+  ["Animate", ["10", "10b", "11", "19", "16", "09", "09b", "09c", "17", "18", "18b", "18c", "15"]],
+  ["Tiles", ["12", "13", "30b", "20"]],
   ["HD 2D art", ["22", "23", "24", "25", "26"]],
   ["Rigging and lighting", ["27", "28", "28b"]],
 ];
 // number -> [name, what it does]; the workflow's own title is used for anything not listed
 const TOOLS = {
   "01": ["Text to sprite", "Describe a character, item or scene and get real pixel art at the exact size you ask for."],
+  "01b": ["Cute item from text", "Chubby, softly shaded item icons."],
+  "01c": ["HD-2D character", "Small, richly shaded JRPG sprites, front, side and back."],
+  "01d": ["HD-2D scene", "A lit diorama with small characters."],
   "02": ["Image to pixel art", "Turn any picture into pixel art, by direct conversion or an AI redraw."],
   "03": ["Match a style", "Draw a new subject in the style of a reference sprite."],
   "04": ["Edit a sprite", "Say what to change. A second picture can serve as a reference."],
@@ -23,7 +26,9 @@ const TOOLS = {
   "08": ["Object, 4 views", "Isometric, side and top-down views of one object."],
   "09": ["Walk cycle from text", "Describe a character and get a 4-direction walking sheet."],
   "09b": ["Walk cycle from image", "Your character as a 4-direction walking sheet."],
+  "09c": ["Walk, attack and hurt sheet", "Your character walking, attacking and getting hurt in 4 directions."],
   "10": ["Animate", "Pick an action or describe one, and the sprite performs it."],
+  "10b": ["Walk cycle", "Your side-view character walking, with clearer steps than the walk preset."],
   "11": ["Animate, seamless loop", "Animations that end exactly where they began."],
   "12": ["Seamless texture", "Pixel tiles that repeat without a seam."],
   "13": ["Autotile tileset", "Two terrains combined into 16-tile and 47-tile sets."],
@@ -32,6 +37,8 @@ const TOOLS = {
   "16": ["Animate, 8 directions", "One sprite, one action, animated facing every direction."],
   "17": ["Between two poses", "Fill in the frames between a first and a last pose."],
   "18": ["Equipment layer", "Gear for an existing animation, as a transparent layer that lines up."],
+  "18b": ["Equipment layer with Gear Fit", "Slower, but better at things held in the hands. For single frames."],
+  "18c": ["Equipment for a whole animation", "Adds an item to eight frames at once, as a transparent layer."],
   "19": ["Animation from text", "Describe a character or effect and its motion. No sprite needed."],
   "20": ["Animated tile", "Water, lava or grass that moves and still tiles."],
   "21": ["Recolour and upscale", "Colour ramps, palette swaps, hue shifts and Scale2x."],
@@ -43,13 +50,17 @@ const TOOLS = {
   "27": ["Split for rigging", "Cut a character into layered parts for Spine, DragonBones or Godot."],
   "28": ["Normal map", "Lets engine lights shade your sprite."],
   "28b": ["Normal map, AI shape", "Normal maps for painted art, using estimated 3D shape."],
+  "29": ["64×64 sprite (RD Flow)", "Native pixel sprites from a long description. Needs an extra node pack."],
+  "30": ["32×32 sprite (Solstice)", "Tiny native sprites in seconds. Needs an extra node pack."],
+  "30b": ["AI corner tileset (Solstice)", "Two materials, 16 matching tiles. Needs an extra node pack."],
 };
 const toolName = (id, title) => TOOLS[wfNum(id)]?.[0] || title || id;
 const MOD = /Mac|iP(hone|ad)/.test(navigator.platform) ? "⌘" : "Ctrl+";
 // smooth (non-pixel) art: no pixelated rendering, no pixel zoom
 const HD_TOOLS = new Set(["22", "23", "24", "25", "26", "27", "28b"]);
 const isHD = id => HD_TOOLS.has(wfNum(id || ""));
-const SAMPLERS = new Set(["KSampler", "KSamplerAdvanced", "SamplerCustomAdvanced"]);
+const SAMPLERS = new Set(["KSampler", "KSamplerAdvanced", "SamplerCustomAdvanced",
+  "RDFlow64Generate", "PixelArtSampler", "PixelArtTilesetSampler"]);
 const NODE_LABELS = {
   SK_StylePreset: "Style", SK_AnimationPreset: "Animation", SK_DirectionPrompts: "Directions",
   SK_Palette: "Palette", SK_Cleanup: "Cleanup & outline", SK_BackgroundRemove: "Background removal",
@@ -59,13 +70,14 @@ const NODE_LABELS = {
   ImageFromBatch: "Frame range",
   SK_HDStylePreset: "Style", SK_HDCutout: "Cutout", SK_HDCanvas: "Model canvas", SK_PartPrompts: "Parts",
   SK_PartCutout: "Part cutout", SK_PartLayout: "Part layout", ImageScale: "Size",
-  SK_SpriteNormalMap: "Normal map",
+  SK_SpriteNormalMap: "Normal map", SK_SplitRow: "Split into sprites",
+  RDFlow64Generate: "Sprites", PixelArtTilesetSampler: "Materials",
 };
 const EDIT_CLASSES = new Set(Object.keys(NODE_LABELS));
 // PF nodes whose fields belong on the main form (the rest go under "Advanced" in AI workflows)
 const MAIN_CLASSES = new Set(["SK_StylePreset", "SK_AnimationPreset", "SK_DirectionPrompts", "SK_RegionMask",
   "SK_ColorRamp", "SK_PaletteSwap", "SK_HueShift", "SK_HDStylePreset", "SK_PartPrompts", "ImageScale",
-  "SK_SpriteNormalMap"]);
+  "SK_SpriteNormalMap", "RDFlow64Generate", "PixelArtTilesetSampler"]);
 const ADV_INPUTS = {
   SK_StylePreset: ["model", "long_side", "extra"],
   SK_AnimationPreset: ["background"],
@@ -80,9 +92,12 @@ const ONLY_INPUTS = {
   SK_PartCutout: ["expand_percent"],
   ImageScale: ["width", "height"],
   SK_SpriteNormalMap: ["inflate", "radius", "detail", "detail_blur", "strength", "convention", "ai_weight"],
+  RDFlow64Generate: ["batch_size", "background", "palette"],
+  PixelArtTilesetSampler: ["first_material", "second_material", "mode"],
 };
+const INPUT_LABELS = { small_in_row: "Draw small sprites as a row" };
 const PROMPTISH = new Set(["subject", "custom_motion", "template", "extra", "text", "value", "character"]);
-const SEED_MAX = 2 ** 32;
+const SEED_MAX = 2 ** 31;   // random seeds: a range every model accepts (RD Flow stops at 2^31 - 1)
 
 // ---- small helpers ---------------------------------------------------------------------------
 const $ = (s, root = document) => root.querySelector(s);
@@ -172,9 +187,10 @@ const state = {
   queueRemaining: null,
   activeDrop: null,
 };
-const objInfo = {};
+const objInfo = {}, LORA_LIST = "LoraLoaderModelOnly";
 
 async function loadObjInfo(classes, force = []) {
+  if (classes.includes("SK_StyleLora")) classes = [...classes, LORA_LIST];
   // null = ComfyUI does not have this node; a failed request is not cached, so it is asked again later
   const fetchInfo = async c => { try { return (await getJSON("/object_info/" + encodeURIComponent(c)))[c] || null; } catch { return undefined; } };
   await Promise.all([...new Set(classes)].filter(c => !(c in objInfo) || force.includes(c)).map(async c => {
@@ -236,9 +252,14 @@ function describe(api) {
   if (unets.includes("flux")) models.push("FLUX.2 klein");
   if (unets.includes("qwen")) models.push("Qwen-Image-Edit");
   if (unets.includes("wan")) models.push("Wan 2.2");
+  if (unets.includes("anima")) models.push("Anima Turbo");
+  if (classes.includes("RDFlow64Generate")) models.push("RD Flow 64");
+  if (classes.some(c => c.startsWith("PixelArt"))) models.push("Solstice 62M");
   const video = classes.some(c => c.startsWith("Wan"));
   const eta = noAI ? "~2 s" : video && classes.includes("SK_DirectionPrompts") ? "~40 min"
-    : video ? "~7–10 min" : "~15–120 s";
+    : video ? "~7–10 min"
+    : classes.includes("SK_FramesToGrid") ? "~3–6 min per 8 frames"
+    : unets.includes("qwen") && classes.includes("SK_BatchToList") ? "~4–5 min per frame" : "~15–120 s";
   return { noAI, models, eta };
 }
 
@@ -254,7 +275,7 @@ function buildModel(api) {
     const literal = Object.entries(n.inputs).filter(([k, v]) => !isLink(v) && (!ONLY_INPUTS[cls] || ONLY_INPUTS[cls].includes(k)));
     const field = (input, value, extra = {}) => ({ key: `${nid}.${input}`, nid, cls, input, value, ...extra });
 
-    for (const [k, v] of literal)
+    for (const [k, v] of Object.entries(n.inputs))
       if ((k === "seed" || k === "noise_seed") && !cls.startsWith("SK_") && typeof v === "number") seeds.push({ nid, input: k, value: v });
 
     if (cls === "LoadImage") { images.push(field("image", n.inputs.image, { label: title === "LoadImage" ? "Image" : title, kind: "image" })); continue; }
@@ -283,7 +304,7 @@ function buildModel(api) {
     if (cls === "SK_Stabilize" && !fromUserImage) continue;
     const label = nodeLabel(api, nid);
     labelCount[label] = (labelCount[label] || 0) + 1;
-    const node = { nid, cls, label, fields: literal.map(([k, v]) => field(k, v, { label: humanize(k) })) };
+    const node = { nid, cls, label, fields: literal.map(([k, v]) => field(k, v, { label: INPUT_LABELS[k] || humanize(k) })) };
     nodes[nid] = node;
     const isMain = noAI || MAIN_CLASSES.has(cls) || (cls === "SK_SliceSheet" && fromUserImage);
     if (isMain) {
@@ -849,7 +870,7 @@ function seedWidget(m, saved, onChange) {
     el("div", { class: "hint", text: `Applied to ${m.seeds.length} sampler seed${m.seeds.length > 1 ? "s" : ""}.` }));
   return {
     elem, random: () => random,
-    get: () => Math.max(0, Math.min(SEED_MAX * SEED_MAX, Math.round(Number(num.value) || 0))),
+    get: () => Math.max(0, Math.min(2 ** 64, Math.round(Number(num.value) || 0))),
     set: v => { num.value = v; },
     setRandom: r => { random = r; paint(); },
   };
@@ -1375,6 +1396,11 @@ function missingFor(api) {
     if (objInfo[n.class_type] === null) { nodes.add(n.class_type); continue; }
     for (const [k, v] of Object.entries(n.inputs)) {
       if (typeof v !== "string" || !MODEL_FILE.test(v)) continue;
+      if (canon(n.class_type) === "SK_StyleLora") {      // a text field; the node finds the file in any subfolder
+        const loras = normSpec(inputSpec(LORA_LIST, "lora_name"), v).options;
+        if (loras && !loras.some(o => String(o).split(/[\\/]/).pop() === v)) models.add(v);
+        continue;
+      }
       const spec = normSpec(inputSpec(n.class_type, k), v);
       if (spec.type === "COMBO" && !spec.options.some(o => String(o).replaceAll("\\", "/") === v)) models.add(v);
     }
@@ -1389,10 +1415,13 @@ function requirements(api) {
   const recheck = el("button", { type: "button", class: "small", text: "Check again", onclick: () => refreshObjInfo() });
   const kids = [];
   if (nodes.length) {
-    const sk = nodes.some(n => n.startsWith("SK_")), gguf = nodes.includes("UnetLoaderGGUF"), other = nodes.filter(n => !n.startsWith("SK_") && n !== "UnetLoaderGGUF");
+    const sk = nodes.some(n => n.startsWith("SK_")), gguf = nodes.includes("UnetLoaderGGUF"), rd = nodes.some(n => n.startsWith("RDFlow64")), sol = nodes.some(n => n.startsWith("PixelArt")),
+      other = nodes.filter(n => !/^(SK_|RDFlow64|PixelArt)/.test(n) && n !== "UnetLoaderGGUF");
     kids.push(el("b", { text: "Missing ComfyUI nodes" }),
       sk ? el("p", { text: "The SpriteKiln nodes are not loaded. Put this repository in ComfyUI/custom_nodes and restart ComfyUI." }) : null,
       gguf ? el("p", { text: "This tool needs the ComfyUI-GGUF node pack (install it with ComfyUI-Manager), then a ComfyUI restart." }) : null,
+      rd ? el("p", { text: "This tool needs the rd-flow-64 node pack: github.com/Retro-Diffusion/rd-flow-64. Put it in ComfyUI/custom_nodes, install its requirements.txt with ComfyUI's Python and restart ComfyUI." }) : null,
+      sol ? el("p", { text: "This tool needs the comfyui-pixel-art-nodes pack: github.com/thalismind/comfyui-pixel-art-nodes. Put it in ComfyUI/custom_nodes, install its requirements.txt with ComfyUI's Python and restart ComfyUI." }) : null,
       other.length ? el("p", { text: `Update ComfyUI: ${other.join(", ")} not available in this version.` }) : null);
   }
   if (models.length) {
@@ -1408,7 +1437,7 @@ async function refreshObjInfo() {
   const w = state.wf;
   if (!w) return;
   const classes = [...new Set([...Object.values(w.api).map(n => n.class_type), "LoadImage"])];
-  await loadObjInfo(classes, classes);
+  await loadObjInfo(classes, [...classes, LORA_LIST]);
   const values = {};
   for (const x of w.widgets) values[x.key] = x.get();
   renderForm({ values, seed: w.seed.get(), seedRandom: w.seed.random(), fps: w.fps?.get() });

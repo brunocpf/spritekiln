@@ -1,0 +1,493 @@
+{
+ "2": {
+  "class_type": "LoadImage",
+  "inputs": {
+   "image": "spritekiln_example_sheet.png"
+  },
+  "_meta": {
+   "title": "Base animation sheet"
+  }
+ },
+ "3": {
+  "class_type": "JoinImageWithAlpha",
+  "inputs": {
+   "image": [
+    "2",
+    0
+   ],
+   "alpha": [
+    "2",
+    1
+   ]
+  },
+  "_meta": {
+   "title": "Base animation sheet (RGBA)"
+  }
+ },
+ "4": {
+  "class_type": "SK_SliceSheet",
+  "inputs": {
+   "sheet": [
+    "3",
+    0
+   ],
+   "rows": 4,
+   "columns": 4,
+   "inset": 0,
+   "order": "row_major"
+  },
+  "_meta": {
+   "title": "SK_SliceSheet"
+  }
+ },
+ "5": {
+  "class_type": "ImageFromBatch",
+  "inputs": {
+   "image": [
+    "4",
+    0
+   ],
+   "batch_index": 0,
+   "length": 4
+  },
+  "_meta": {
+   "title": "Frames to dress (start, count)"
+  }
+ },
+ "6": {
+  "class_type": "LoadImage",
+  "inputs": {
+   "image": "spritekiln_example_item.png"
+  },
+  "_meta": {
+   "title": "Gear reference (image 2)"
+  }
+ },
+ "7": {
+  "class_type": "PrimitiveStringMultiline",
+  "inputs": {
+   "value": "a round wooden shield with an iron rim, held in the left hand"
+  },
+  "_meta": {
+   "title": "Gear description"
+  }
+ },
+ "8": {
+  "class_type": "StringConcatenate",
+  "inputs": {
+   "string_a": "Put the item from image 2 on the character in image 1:",
+   "string_b": [
+    "7",
+    0
+   ],
+   "delimiter": " "
+  },
+  "_meta": {
+   "title": "StringConcatenate"
+  }
+ },
+ "9": {
+  "class_type": "StringConcatenate",
+  "inputs": {
+   "string_a": [
+    "8",
+    0
+   ],
+   "string_b": ". Keep the pose, facing and everything else the same.",
+   "delimiter": ""
+  },
+  "_meta": {
+   "title": "StringConcatenate"
+  }
+ },
+ "10": {
+  "class_type": "SK_BatchToList",
+  "inputs": {
+   "images": [
+    "5",
+    0
+   ]
+  },
+  "_meta": {
+   "title": "SK_BatchToList"
+  }
+ },
+ "11": {
+  "class_type": "SK_ToCanvas",
+  "inputs": {
+   "image": [
+    "10",
+    0
+   ],
+   "long_side": 1024,
+   "multiple": 16,
+   "background": "gray",
+   "custom_color": "#808080",
+   "padding": 0
+  },
+  "_meta": {
+   "title": "SK_ToCanvas"
+  }
+ },
+ "12": {
+  "class_type": "UnetLoaderGGUF",
+  "inputs": {
+   "unet_name": "qwen-image-edit-2511-Q4_K_M.gguf"
+  },
+  "_meta": {
+   "title": "UnetLoaderGGUF"
+  }
+ },
+ "13": {
+  "class_type": "LoraLoaderModelOnly",
+  "inputs": {
+   "model": [
+    "12",
+    0
+   ],
+   "lora_name": "gear-fit-v1.safetensors",
+   "strength_model": 1.0
+  },
+  "_meta": {
+   "title": "Gear Fit LoRA"
+  }
+ },
+ "14": {
+  "class_type": "ModelSamplingAuraFlow",
+  "inputs": {
+   "model": [
+    "13",
+    0
+   ],
+   "shift": 3.1
+  },
+  "_meta": {
+   "title": "ModelSamplingAuraFlow"
+  }
+ },
+ "15": {
+  "class_type": "CFGNorm",
+  "inputs": {
+   "model": [
+    "14",
+    0
+   ],
+   "strength": 1.0
+  },
+  "_meta": {
+   "title": "CFGNorm"
+  }
+ },
+ "16": {
+  "class_type": "LoraLoaderModelOnly",
+  "inputs": {
+   "model": [
+    "15",
+    0
+   ],
+   "lora_name": "Qwen-Image-Edit-2511-Lightning-4steps-V1.0-bf16.safetensors",
+   "strength_model": 1.0
+  },
+  "_meta": {
+   "title": "Lightning 4-step LoRA"
+  }
+ },
+ "17": {
+  "class_type": "CLIPLoader",
+  "inputs": {
+   "clip_name": "qwen_2.5_vl_7b.safetensors",
+   "type": "qwen_image",
+   "device": "default"
+  },
+  "_meta": {
+   "title": "CLIPLoader"
+  }
+ },
+ "18": {
+  "class_type": "VAELoader",
+  "inputs": {
+   "vae_name": "qwen_image_vae.safetensors"
+  },
+  "_meta": {
+   "title": "VAELoader"
+  }
+ },
+ "19": {
+  "class_type": "TextEncodeQwenImageEditPlus",
+  "inputs": {
+   "clip": [
+    "17",
+    0
+   ],
+   "prompt": [
+    "9",
+    0
+   ],
+   "vae": [
+    "18",
+    0
+   ],
+   "image1": [
+    "11",
+    0
+   ],
+   "image2": [
+    "6",
+    0
+   ]
+  },
+  "_meta": {
+   "title": "TextEncodeQwenImageEditPlus"
+  }
+ },
+ "20": {
+  "class_type": "FluxKontextMultiReferenceLatentMethod",
+  "inputs": {
+   "conditioning": [
+    "19",
+    0
+   ],
+   "reference_latents_method": "index_timestep_zero"
+  },
+  "_meta": {
+   "title": "FluxKontextMultiReferenceLatentMethod"
+  }
+ },
+ "21": {
+  "class_type": "TextEncodeQwenImageEditPlus",
+  "inputs": {
+   "clip": [
+    "17",
+    0
+   ],
+   "prompt": " ",
+   "vae": [
+    "18",
+    0
+   ],
+   "image1": [
+    "11",
+    0
+   ],
+   "image2": [
+    "6",
+    0
+   ]
+  },
+  "_meta": {
+   "title": "TextEncodeQwenImageEditPlus"
+  }
+ },
+ "22": {
+  "class_type": "FluxKontextMultiReferenceLatentMethod",
+  "inputs": {
+   "conditioning": [
+    "21",
+    0
+   ],
+   "reference_latents_method": "index_timestep_zero"
+  },
+  "_meta": {
+   "title": "FluxKontextMultiReferenceLatentMethod"
+  }
+ },
+ "23": {
+  "class_type": "VAEEncode",
+  "inputs": {
+   "pixels": [
+    "11",
+    0
+   ],
+   "vae": [
+    "18",
+    0
+   ]
+  },
+  "_meta": {
+   "title": "VAEEncode"
+  }
+ },
+ "24": {
+  "class_type": "KSampler",
+  "inputs": {
+   "model": [
+    "16",
+    0
+   ],
+   "seed": 1234,
+   "steps": 4,
+   "cfg": 1.0,
+   "sampler_name": "euler",
+   "scheduler": "simple",
+   "positive": [
+    "20",
+    0
+   ],
+   "negative": [
+    "22",
+    0
+   ],
+   "latent_image": [
+    "23",
+    0
+   ],
+   "denoise": 1.0
+  },
+  "_meta": {
+   "title": "KSampler"
+  }
+ },
+ "25": {
+  "class_type": "VAEDecode",
+  "inputs": {
+   "samples": [
+    "24",
+    0
+   ],
+   "vae": [
+    "18",
+    0
+   ]
+  },
+  "_meta": {
+   "title": "VAEDecode"
+  }
+ },
+ "26": {
+  "class_type": "SK_PixelPerfect",
+  "inputs": {
+   "image": [
+    "25",
+    0
+   ],
+   "mode": "match_reference",
+   "width": 64,
+   "height": 64,
+   "scale": [
+    "11",
+    1
+   ],
+   "method": "dominant",
+   "pre_colors": 48,
+   "reference": [
+    "11",
+    4
+   ]
+  },
+  "_meta": {
+   "title": "SK_PixelPerfect"
+  }
+ },
+ "27": {
+  "class_type": "SK_BackgroundRemove",
+  "inputs": {
+   "image": [
+    "26",
+    0
+   ],
+   "mode": "border_flood",
+   "remove_shadow": true,
+   "tolerance": 0.06,
+   "mask_threshold": 0.5,
+   "enabled": true
+  },
+  "_meta": {
+   "title": "SK_BackgroundRemove"
+  }
+ },
+ "28": {
+  "class_type": "SK_LayerExtract",
+  "inputs": {
+   "base": [
+    "10",
+    0
+   ],
+   "equipped": [
+    "27",
+    0
+   ],
+   "tolerance": 0.07,
+   "min_area": 3,
+   "grow": 0
+  },
+  "_meta": {
+   "title": "SK_LayerExtract"
+  }
+ },
+ "29": {
+  "class_type": "SK_ListToBatch",
+  "inputs": {
+   "images": [
+    "28",
+    0
+   ]
+  },
+  "_meta": {
+   "title": "Layer frames"
+  }
+ },
+ "30": {
+  "class_type": "SK_ListToBatch",
+  "inputs": {
+   "images": [
+    "28",
+    1
+   ]
+  },
+  "_meta": {
+   "title": "Composite frames"
+  }
+ },
+ "31": {
+  "class_type": "SK_Palette",
+  "inputs": {
+   "image": [
+    "29",
+    0
+   ],
+   "source": "auto",
+   "colors": 16,
+   "preset": "PICO-8",
+   "dither": "none",
+   "dither_strength": 0.5,
+   "shared_palette": true
+  },
+  "_meta": {
+   "title": "One palette for the layer"
+  }
+ },
+ "32": {
+  "class_type": "SK_SavePixelArt",
+  "inputs": {
+   "images": [
+    "31",
+    0
+   ],
+   "filename_prefix": "spritekiln/gear_layer",
+   "upscale": 8,
+   "as_animation": true,
+   "fps": 8.0,
+   "sheet_columns": 0
+  },
+  "_meta": {
+   "title": "SK_SavePixelArt"
+  }
+ },
+ "33": {
+  "class_type": "SK_SavePixelArt",
+  "inputs": {
+   "images": [
+    "30",
+    0
+   ],
+   "filename_prefix": "spritekiln/gear_preview",
+   "upscale": 8,
+   "as_animation": true,
+   "fps": 8.0,
+   "sheet_columns": 0
+  },
+  "_meta": {
+   "title": "SK_SavePixelArt"
+  }
+ }
+}

@@ -32,6 +32,9 @@ class SK_PixelPerfect:
             "optional": {
                 "foreground_mask": ("MASK", {"tooltip": "1 = keep (e.g. from Remove Background)."}),
                 "reference": ("IMAGE",),
+                "colors": ("INT", {"forceInput": True, "tooltip": "Final palette size, from the style preset. Raises "
+                                                                 "pre_colors to at least twice this, so it never limits "
+                                                                 "the palette."}),
             },
         }
 
@@ -40,7 +43,9 @@ class SK_PixelPerfect:
     FUNCTION = "run"
     CATEGORY = CAT
 
-    def run(self, image, mode, width, height, scale, method, pre_colors, foreground_mask=None, reference=None):
+    def run(self, image, mode, width, height, scale, method, pre_colors, foreground_mask=None, reference=None,
+            colors=0):
+        pre_colors = min(256, max(pre_colors, 2 * colors))
         frames, previews, infos = [], [], []
         for i, (rgb, alpha) in enumerate(core.split_tensor(image)):
             H, W = rgb.shape[:2]
@@ -104,6 +109,9 @@ class SK_Palette:
                 "palette_image": ("IMAGE",),
                 "hex_palette": ("STRING", {"default": "", "multiline": False,
                                            "tooltip": "e.g. #000000 #1d2b53 #7e2553 ..."}),
+                "style_palette": ("STRING", {"forceInput": True, "tooltip":
+                                             "From SK Style Preset: the machine's real colours for styles that have them "
+                                             "(Commodore 64). Used while source is auto; empty = pick colours."}),
             },
         }
 
@@ -113,7 +121,7 @@ class SK_Palette:
     CATEGORY = CAT
 
     def run(self, image, source, colors, preset, dither, dither_strength, shared_palette,
-            palette_image=None, hex_palette=""):
+            palette_image=None, hex_palette="", style_palette=""):
         frames = core.split_tensor(image)
 
         def fixed_palette():
@@ -133,9 +141,10 @@ class SK_Palette:
                 pf = core.split_tensor(palette_image)
                 cols, counts = core.unique_colors([f[0] for f in pf], [f[1] for f in pf])
                 return cols if len(cols) <= colors else core.kmeans_palette(cols, counts, colors)
-            return None
+            return core.parse_hex_palette(style_palette)
 
         pal = fixed_palette()
+        hue_weight = 1.5 if source == "auto" and pal is not None else 1.0  # a machine's few colours
         if pal is not None and len(pal) > colors and source != "palette_image":
             # limit a big preset to the N colours the image actually needs
             cols, counts = core.unique_colors([f[0] for f in frames], [f[1] for f in frames])
@@ -152,7 +161,7 @@ class SK_Palette:
             if p is None:
                 cols, counts = core.unique_colors([rgb], [alpha])
                 p = core.kmeans_palette(cols, counts, colors, seed=i)
-            q = core.quantize(rgb, p, dither, dither_strength, alpha)
+            q = core.quantize(rgb, p, dither, dither_strength, alpha, hue_weight)
             out.append((q, alpha))
             used.append(p)
         final = core.sort_palette(np.unique(np.concatenate(used), axis=0))

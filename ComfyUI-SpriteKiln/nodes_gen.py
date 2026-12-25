@@ -5,6 +5,8 @@ import numpy as np
 import torch
 
 from . import sk_core as core
+from .palettes import BUILTIN
+from .style_loras import style_lora
 
 CAT = "SpriteKiln/generate"
 
@@ -15,9 +17,12 @@ STYLES = {
     "default": ("pixel art of {subject}, crisp clean pixels, limited color palette", 128, 128, 32, False, 0.8),
     "8-bit (NES)": ("8-bit NES era pixel art of {subject}, very limited palette, chunky pixels, retro game", 64, 64, 12, False, 1.0),
     "16-bit (SNES / Mega Drive)": ("16-bit SNES era pixel art of {subject}, retro game graphics, limited palette, crisp pixels", 128, 128, 32, False, 0.85),
-    "GBA (32-bit handheld)": ("Game Boy Advance era pixel art of {subject}, vibrant saturated colors, clean dark outlines, handheld JRPG sprite art", 96, 96, 32, False, 0.7),
+    "PC-98 (16 colours)": ("PC-98 era pixel art of {subject}, 16 colors, dithered shading, 1990s Japanese computer adventure game", 480, 320, 16, False, 0.8),
+    "Commodore 64 (16 colours)": ("Commodore 64 era pixel art of {subject}, 16 muted colors, dithered shading, 1980s home computer game", 320, 200, 16, False, 0.9),
+    "GBA (32-bit handheld)": ("2000s JRPG pixel art of {subject}, vibrant saturated colors, clean dark outlines, the whole subject in view with empty space around it", 96, 96, 32, False, 0.7),
     "32-bit (PS1 / Saturn / arcade)": ("32-bit era 2D pixel art of {subject}, late-90s arcade and console 2D game art, detailed shading, rich colors", 160, 160, 64, False, 0.5),
-    "HD-2D character (Octopath-like)": ("HD-2D JRPG pixel art character sprite of {subject}, small detailed sprite with chibi proportions, soft shading, full body, centered", 48, 64, 32, True, 0.8),
+    "HD-2D character (Octopath-like)": ("HD-2D JRPG pixel art character sprite of {subject}, small detailed sprite with chibi proportions, soft shading, full body, centered", 40, 48, 32, True, 0.8),
+    "HD-2D scene (Octopath-like)": ("HD-2D JRPG pixel art scene of {subject}, wide shot from a high angle, dramatic lighting, depth of field", 608, 344, 128, False, 0.5),
     "HD-2D portrait": ("HD-2D JRPG pixel art character portrait of {subject}, detailed face, soft painterly pixel shading", 96, 96, 48, False, 0.6),
     "high-detail modern (indie)": ("high-resolution detailed modern pixel art of {subject}, rich lighting and color, hand-crafted indie game art", 256, 256, 64, False, 0.35),
     "arcade fighter (large sprite)": ("large detailed 2D fighting game pixel art sprite of {subject}, full body, dynamic pose, 90s arcade fighting game", 128, 160, 48, True, 0.45),
@@ -32,8 +37,9 @@ STYLES = {
     "boss (large)": ("large detailed pixel art boss monster sprite of {subject}, full body, imposing, game boss", 160, 160, 48, True, 0.5),
     "portrait": ("pixel art portrait of {subject}, head and shoulders, RPG dialogue portrait, expressive face", 96, 96, 32, False, 0.7),
     "item / icon": ("pixel art item icon of {subject}, single object, centered, dark outline, inventory icon", 32, 32, 16, True, 1.0),
+    "cute item (Tiny Treasures)": ("cute chubby pixel art item icon of {subject}, single object, centered, soft shading, colored outline", 64, 64, 24, True, 0.8),
     "item sheet": ("pixel art item sheet, a neat grid of separate game items: {subject}, each item isolated", 128, 128, 32, True, 0.8),
-    "skill icon": ("pixel art skill ability icon of {subject}, square icon, glowing magical effect, game UI", 32, 32, 24, False, 0.9),
+    "skill icon": ("pixel art skill icon of {subject}, one simple bold shape on a plain dark background, glowing edges, few details", 48, 48, 24, False, 0.8),
     "VFX / effect": ("pixel art game visual effect of {subject}, bright glowing energy, on a plain solid black background", 64, 64, 16, False, 0.8),
     "UI element": ("pixel art game UI element, {subject}, clean flat design, crisp edges", 64, 64, 16, True, 0.9),
     "texture (tileable)": ("seamless tileable pixel art texture of {subject}, top-down, flat even lighting, repeating pattern, no objects", 32, 32, 16, False, 0.9),
@@ -51,9 +57,14 @@ STYLES = {
     "raw prompt": ("{subject}", 64, 64, 32, False, 0.8),
 }
 
+# Machines whose colours were fixed in hardware: these styles use that palette instead of colours picked from the picture
+STYLE_PALETTES = {"Commodore 64 (16 colours)": "Commodore 64"}
+
 TRIGGERS = {
     "z_image (pixel LoRA)": "Pixel art style. ",
     "flux2 klein (pixel LoRA)": "pixel art sprite, ",
+    "flux2 klein base": "",
+    "anima": "",
     "none": "",
 }
 
@@ -85,20 +96,36 @@ class SK_StylePreset:
             "long_side": ("INT", {"default": 1024, "min": 512, "max": 2048, "step": 64,
                                   "tooltip": "Model resolution (long side) before pixelising."}),
             "extra": ("STRING", {"multiline": False, "default": ""}),
+        }, "optional": {
+            "small_in_row": ("BOOLEAN", {"default": False, "tooltip":
+                             "Draw sprites up to %d px as a row of several, which keeps faces and outlines clean. Needs "
+                             "Split Sprite Row after the pixel steps. art_width is still one sprite." % ROW_MAX}),
         }}
 
-    RETURN_TYPES = ("STRING", "STRING", "INT", "INT", "INT", "INT", "INT", "BOOLEAN", "FLOAT")
+    RETURN_TYPES = ("STRING", "STRING", "INT", "INT", "INT", "INT", "INT", "BOOLEAN", "FLOAT", "STRING", "INT",
+                    "STRING")
     RETURN_NAMES = ("prompt", "negative", "art_width", "art_height", "gen_width", "gen_height", "colors", "transparent",
-                    "lora_strength")
+                    "lora_strength", "style_lora", "sprite_width", "palette")
     FUNCTION = "run"
     CATEGORY = CAT
 
-    def run(self, subject, style, model, art_width, art_height, colors, background, long_side, extra):
+    def run(self, subject, style, model, art_width, art_height, colors, background, long_side, extra, small_in_row=False):
         tpl, w, h, c, transparent, lora = STYLES[style]
         w = art_width or w
         h = art_height or h
         c = colors or c
-        prompt = TRIGGERS[model] + tpl.format(subject=subject.strip())
+        own = style_lora(style, model)
+        if own:
+            tpl, lora = own["template"], own["strength"]
+        row = own.get("row") if own else ROWS.get(style)
+        if not (small_in_row and transparent and background != "scene" and max(w, h) <= ROW_MAX):
+            row = None
+        sprite_width = 0
+        if row:
+            count, tpl = row[:2]
+            lora = lora if own else row[2]
+            sprite_width, w = w, w * count
+        prompt = ("" if own else TRIGGERS[model]) + tpl.format(subject=subject.strip())
         if background == "auto":
             background = "white" if transparent else "scene"
             if style == "VFX / effect":
@@ -111,7 +138,23 @@ class SK_StylePreset:
         negative = ("blurry, smooth gradients, anti-aliasing, jpeg artifacts, photo, 3d render, realistic, "
                     "noise, text, watermark, signature, frame, cropped")
         gw, gh = _gen_size(w, h, long_side)
-        return prompt, negative, w, h, gw, gh, c, transparent, float(lora)
+        return prompt, negative, w, h, gw, gh, c, transparent, float(lora), own["file"] if own else "", \
+            sprite_width, BUILTIN.get(STYLE_PALETTES.get(style), "")
+
+
+# Image models draw about 100 art pixels across whatever the canvas size, so one 32-48 px sprite per picture gets
+# crushed. Drawn as a row, each sprite comes out near its real size: style -> (sprites in the row, template, strength)
+ROW_MAX = 56    # larger sprites are drawn one per picture
+_ROW = "pixel art sprite sheet, one row of four small separate sprites of {subject}, the same character four times, "
+ROWS = {
+    "HD-2D character (Octopath-like)": (4, "HD-2D JRPG " + _ROW + "front view, three-quarter view, side view and back view, "
+                                        "chibi proportions, big head, detailed costume, soft shading, muted rich colors, "
+                                        "full body, evenly spaced", 0.6),
+    "character (front, RPG)": (4, "RPG " + _ROW + "front view, side view, side view and back view, chibi proportions, "
+                               "full body, evenly spaced", 0.8),
+    "character (top-down)": (4, "top-down RPG " + _ROW + "facing down, left, right and up, chibi proportions, full body, "
+                             "evenly spaced", 0.8),
+}
 
 
 # canonical order: clockwise from the front.  (label, Klein phrase, Qwen multi-angle azimuth)

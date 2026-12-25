@@ -1,0 +1,75 @@
+{
+ "2": {
+  "class_type": "PrimitiveStringMultiline",
+  "inputs": {
+   "value": "An orange cat dressed as a chef. The cat's head sits at the top, round with two triangular ears pointing upward, the outer fur a deep orange and the inner ears a lighter peach. Two round green eyes sit above a small pink nose, with a white muzzle. A tall white chef's hat with a puffed top and a narrow band rests on the head. Below it, a white double-breasted jacket covers the chest, with a row of small dark buttons and short sleeves ending at the elbows. Two orange forearms end in small paws; the right paw holds a grey metal ladle upright. Below the jacket are short orange legs and a long orange tail curving to the right. The cat stands upright on its hind legs, facing forward. It is centred in the frame as a full-body front view, filling most of the height. The whole subject is visible with a clear margin on every side and nothing cut off. The background is transparent. The art uses dark brown outlines, flat shading with soft highlights on the hat and jacket, and a warm palette of orange, white, pink and green."
+  },
+  "_meta": {
+   "title": "Caption (120–200 words)"
+  }
+ },
+ "3": {
+  "class_type": "RDFlow64Loader",
+  "inputs": {
+   "text_device": "cpu",
+   "model_device": "auto",
+   "precision": "auto",
+   "weights_path": ""
+  },
+  "_meta": {
+   "title": "RDFlow64Loader"
+  }
+ },
+ "4": {
+  "class_type": "RDFlow64Generate",
+  "inputs": {
+   "rd_flow_64": [
+    "3",
+    0
+   ],
+   "caption": [
+    "2",
+    0
+   ],
+   "seed": 1234,
+   "batch_size": 4,
+   "background": "transparent",
+   "steps": 16,
+   "guidance": 4.0,
+   "scale": 1,
+   "palette": ""
+  },
+  "_meta": {
+   "title": "RDFlow64Generate"
+  }
+ },
+ "5": {
+  "class_type": "SK_SavePixelArt",
+  "inputs": {
+   "images": [
+    "4",
+    3
+   ],
+   "filename_prefix": "spritekiln/rd_flow_64",
+   "upscale": 8,
+   "as_animation": false,
+   "fps": 8.0,
+   "sheet_columns": 0
+  },
+  "_meta": {
+   "title": "SK_SavePixelArt"
+  }
+ },
+ "6": {
+  "class_type": "PreviewAny",
+  "inputs": {
+   "source": [
+    "4",
+    2
+   ]
+  },
+  "_meta": {
+   "title": "Colours of the first sprite"
+  }
+ }
+}

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SpriteKiln installer for a local ComfyUI.
 #   ./install.sh                       # install nodes + workflows + examples (no model download)
-#   ./install.sh --models core anim    # ...and download models: core | anim | hq-rotate | parts | all (default: core anim)
+#   ./install.sh --models core anim    # ...and download models: core | anim | hq-rotate | parts | styles | hd2d | solstice | all (default: core anim)
 #   ./install.sh --models --workflow 01   # ...or only the models one workflow needs
 # Env overrides: COMFYUI_DIR (folder containing main.py), MODELS_DIR, INPUT_DIR
 set -euo pipefail

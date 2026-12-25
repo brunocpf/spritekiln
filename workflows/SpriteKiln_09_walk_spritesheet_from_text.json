@@ -1035,7 +1035,7 @@
    "widgets_values": [
     "mask_and_key",
     true,
-    0.08,
+    0.05,
     0.5,
     true
    ]
@@ -1049,7 +1049,7 @@
    ],
    "size": [
     320,
-    262
+    284
    ],
    "flags": {},
    "order": 20,
@@ -1120,6 +1120,11 @@
     {
      "name": "reference",
      "type": "IMAGE",
+     "link": null
+    },
+    {
+     "name": "colors",
+     "type": "INT",
      "link": null
     }
    ],
@@ -1237,6 +1242,11 @@
      "widget": {
       "name": "hex_palette"
      }
+    },
+    {
+     "name": "style_palette",
+     "type": "STRING",
+     "link": null
     }
    ],
    "outputs": [

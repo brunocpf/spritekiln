@@ -28,6 +28,14 @@ W14_PIXEL = "spritekiln_wan22_pixel_animate.safetensors"
 Q_UNET, Q_CLIP, Q_VAE = "qwen-image-edit-2511-Q4_K_M.gguf", "qwen_2.5_vl_7b.safetensors", "qwen_image_vae.safetensors"
 Q_ANGLES, Q_LIGHT = ("qwen-image-edit-2511-multiple-angles-lora.safetensors",
                      "Qwen-Image-Edit-2511-Lightning-4steps-V1.0-bf16.safetensors")
+K_TINY = "spritekiln_klein_base_tiny_treasures.safetensors"
+Q_COMBAT = "spritekiln_qwen_walk_combat_sheet.safetensors"
+Q_GEAR, Q_GEAR_SHEET = "gear-fit-v1.safetensors", "gear-fit-sheet-v1.safetensors"
+W14_WALK_H, W14_WALK_L = "spritekiln_wan22_pixel_walk_high.safetensors", "spritekiln_wan22_pixel_walk_low.safetensors"
+A_UNET = "anima-turbo-v1.1.safetensors"
+A_CLIP = "qwen_3_06b_base.safetensors"
+A_VAE = "qwen_image_vae.safetensors"
+A_OCTO = "octopath_traverl.safetensors"
 BIREFNET = "birefnet.safetensors"
 SAM3 = "sam3.1_multiplex_fp16.safetensors"
 EX_HD = "spritekiln_example_hd_character.png"   # HD painted character on a plain background
@@ -36,6 +44,7 @@ EX_SPRITE = "spritekiln_example_sprite.png"      # 64x64 RGBA knight
 EX_REF = "spritekiln_example_reference.png"      # any image (photo / concept art)
 EX_STYLE = "spritekiln_example_style.png"        # pixel art whose style should be copied
 EX_SHEET = "spritekiln_example_sheet.png"        # 4x4 sprite sheet
+EX_ITEM = "spritekiln_example_item.png"          # one item on its own
 EX_FAKE = "spritekiln_example_fake_pixel.png"    # blurry upscaled "AI pixel art"
 
 SEED = 1234
@@ -44,11 +53,15 @@ WAN_NEG_TEXT = ("色调艳丽，过曝，静态，细节模糊不清，字幕，
 
 
 # ----------------------------------------------------------------------------- shared blocks
-def zimage_models(g, grp, lora=0.8):
-    """lora: a float or a linked output (e.g. SK_StylePreset.lora_strength); None = no pixel LoRA (HD mode)."""
+def zimage_models(g, grp, lora=0.8, style_lora=None, default_lora=Z_LORA):
+    """lora: a float or a linked output (e.g. SK_StylePreset.lora_strength); None = no LoRA.
+    style_lora: a style preset's `style_lora` output, for presets that bring their own LoRA file."""
     unet = g.add("UNETLoader", grp, unet_name=Z_UNET, weight_dtype="default")
     m = unet
-    if lora is not None:
+    if style_lora is not None:
+        m = g.add("SK_StyleLora", grp, title="Pixel-art LoRA (Z-Image)" if default_lora else "Style LoRA (if the style has one)",
+                  model=unet[0], lora_name=default_lora, strength_model=lora, style_lora=style_lora)
+    elif lora is not None:
         m = g.add("LoraLoaderModelOnly", grp, title="Pixel-art LoRA (Z-Image)", model=unet[0], lora_name=Z_LORA,
                   strength_model=lora)
     m = g.add("ModelSamplingAuraFlow", grp, model=m[0], shift=3.0)
@@ -129,25 +142,119 @@ def wf01(oi):
     P, M, S, O = "1 · Prompt & style", "2 · Generate (Z-Image Turbo + pixel LoRA, 8 steps)", "3 · Pixel-perfect", "4 · Save"
     g.note(P, "## Text → Pixel Art\nPick a **style** (sets art size, colour count, background). Override art size / colours "
               "with non-zero values. Sprite styles get a plain background that is removed automatically.\n\n"
+              "The small character styles (HD-2D, front RPG, top-down) draw one character several times in a row, usually front, "
+              "side and back, because that keeps small faces clean. You get one file per view.\n\n"
               "Raise `batch_size` in *Empty latent* for variations. Outputs land in `output/spritekiln/`.")
     st = g.add("SK_StylePreset", P, subject="a brave knight with a red cape, silver armor and a sword",
                style="character (side view)", model="z_image (pixel LoRA)", art_width=0, art_height=0, colors=0,
-               background="auto", long_side=1024, extra="")
-    m, clip, vae = zimage_models(g, M, lora=st[8])
+               background="auto", long_side=1024, extra="", small_in_row=True)
+    m, clip, vae = zimage_models(g, M, lora=st[8], style_lora=st[9])
     ks = zimage_sample(g, M, m, clip, st[0], st[4], st[5])
     dec = g.add("VAEDecode", M, samples=ks[0], vae=vae[0])
     g.add("PreviewImage", M, title="Raw model output", images=dec[0])
     mask = birefnet_mask(g, S, dec[0])
-    bg = g.add("SK_BackgroundRemove", S, image=dec[0], mode="mask_and_key", tolerance=0.08, mask_threshold=0.5,
+    bg = g.add("SK_BackgroundRemove", S, image=dec[0], mode="mask_and_key", tolerance=0.05, mask_threshold=0.5,
                enabled=st[7], foreground_mask=mask)
     pp = g.add("SK_PixelPerfect", S, image=bg[0], mode="fixed_size", width=st[2], height=st[3], scale=16,
-               method="dominant", pre_colors=48)
+               method="dominant", pre_colors=48, colors=st[6])
     pal = g.add("SK_Palette", S, image=pp[0], source="auto", colors=st[6], preset="PICO-8", dither="none",
-                dither_strength=0.5, shared_palette=True)
+                dither_strength=0.5, shared_palette=True, style_palette=st[11])
     cl = g.add("SK_Cleanup", S, image=pal[0], speck_size=2, max_contrast=0.12, outline="none", outline_color="#140c1c",
                outline_diagonal=False, darken=0.45)
-    save(g, O, cl[0], "text2pixel")
+    one = g.add("SK_SplitRow", S, title="Small sprites: cut the row apart", image=cl[0], sprite_width=st[10])
+    save(g, O, one[0], "text2pixel")
     g.add("PreviewImage", O, title="Palette", images=pal[1])
+    return g
+
+
+def wf01b(oi):
+    g = Graph(oi, "01b_text_to_cute_item", "Text → Cute Pixel Item (klein base + Tiny Treasures)",
+              "Chubby, softly shaded item icons with coloured outlines and a transparent background.")
+    P, M, S, O = "1 · Item", "2 · Generate (klein base, 20 steps)", "3 · Pixel-perfect", "4 · Save"
+    g.note(P, "## Text → cute item\nName one object, its colour and one key detail, without *a* or *the*: "
+              "*round red health potion in a glass bottle with a cork*.\n\nGet the models with "
+              "`python scripts/download_models.py --workflow 01b`.")
+    st = g.add("SK_StylePreset", P, subject="round red health potion in a glass bottle with a cork",
+               style="cute item (Tiny Treasures)", model="flux2 klein base", art_width=0, art_height=0, colors=0,
+               background="auto", long_side=768, extra="")
+    unet = g.add("UNETLoader", M, title="FLUX.2 klein 4B base", unet_name=K_BASE, weight_dtype="default")
+    m = g.add("SK_StyleLora", M, title="Style LoRA (from the preset)", model=unet[0], lora_name=K_TINY,
+              strength_model=st[8], style_lora=st[9])
+    clip = g.add("CLIPLoader", M, clip_name=K_CLIP, type="flux2", device="default")
+    vae = g.add("VAELoader", M, vae_name=K_VAE)
+    dec = klein_sample(g, M, m, clip, vae, st[0], st[4], st[5], base=True, negative="blurry, smooth, photo, text, watermark")
+    g.add("PreviewImage", M, title="Raw model output", images=dec[0])
+    mask = birefnet_mask(g, S, dec[0])
+    bg = g.add("SK_BackgroundRemove", S, image=dec[0], mode="mask_and_key", tolerance=0.05, mask_threshold=0.5,
+               enabled=st[7], foreground_mask=mask)
+    pp = g.add("SK_PixelPerfect", S, image=bg[0], mode="fixed_size", width=st[2], height=st[3], scale=16,
+               method="dominant", pre_colors=48, colors=st[6])
+    pal = g.add("SK_Palette", S, image=pp[0], source="auto", colors=st[6], preset="PICO-8", dither="none",
+                dither_strength=0.5, shared_palette=True, style_palette=st[11])
+    cl = g.add("SK_Cleanup", S, image=pal[0], speck_size=2, max_contrast=0.12, outline="none", outline_color="#140c1c",
+               outline_diagonal=False, darken=0.45)
+    save(g, O, cl[0], "cute_item")
+    return g
+
+
+def anima_picture(g, grp, st):
+    """Anima Turbo with the LoRA the style preset asks for -> decoded picture"""
+    unet = g.add("UNETLoader", grp, title="Anima Turbo", unet_name=A_UNET, weight_dtype="default")
+    m = g.add("SK_StyleLora", grp, title="Style LoRA (from the preset)", model=unet[0], lora_name=A_OCTO,
+              strength_model=st[8], style_lora=st[9])
+    clip = g.add("CLIPLoader", grp, clip_name=A_CLIP, type="stable_diffusion", device="default")
+    vae = g.add("VAELoader", grp, vae_name=A_VAE)
+    pos = g.add("CLIPTextEncode", grp, title="Prompt", text=st[0], clip=clip[0])
+    neg = g.add("ConditioningZeroOut", grp, conditioning=pos[0])
+    latent = g.add("EmptyLatentImage", grp, width=st[4], height=st[5], batch_size=1)
+    ks = g.add("KSampler", grp, model=m[0], seed=SEED, steps=10, cfg=1.0, sampler_name="euler", scheduler="simple",
+               positive=pos[0], negative=neg[0], latent_image=latent[0], denoise=1.0)
+    return g.add("VAEDecode", grp, samples=ks[0], vae=vae[0])
+
+
+OCTO_NOTE = ("\n\nNeeds one file you download by hand while logged in to Civitai: "
+             "[2DHD Pixel Art Octopath Style](https://civitai.com/models/1938784?modelVersionId=2993693) by Estylon, "
+             "**Anima** version, saved as `models/loras/octopath_traverl.safetensors`. Its page does not give permission to "
+             "sell the pictures you make with it.")
+
+
+def wf01c(oi):
+    g = Graph(oi, "01c_text_to_hd2d_character", "Text → HD-2D Character (Anima + Octopath LoRA)",
+              "Small, richly shaded JRPG sprites with big heads: usually front, side and back views of one character.")
+    P, M, S, O = "1 · Character", "2 · Generate (Anima Turbo, 10 steps)", "3 · Pixel-perfect", "4 · Save"
+    g.note(P, "## Text → HD-2D character\nDescribe one character: hair, clothes, colours, weapon. The model draws a row of "
+              "small sprites, which is cut apart, so you get one file per view. Views can repeat: change the seed." + OCTO_NOTE)
+    st = g.add("SK_StylePreset", P, subject="a red-haired swordswoman in a white coat with a blue scarf",
+               style="HD-2D character (Octopath-like)", model="anima", art_width=48, art_height=56, colors=0,
+               background="auto", long_side=1152, extra="", small_in_row=True)
+    dec = anima_picture(g, M, st)
+    g.add("PreviewImage", M, title="Raw model output", images=dec[0])
+    mask = birefnet_mask(g, S, dec[0])
+    bg = g.add("SK_BackgroundRemove", S, image=dec[0], mode="mask_and_key", tolerance=0.05, mask_threshold=0.5,
+               enabled=st[7], foreground_mask=mask)
+    pp = g.add("SK_PixelPerfect", S, image=bg[0], mode="fixed_size", width=st[2], height=st[3], scale=16,
+               method="dominant", pre_colors=48, colors=st[6])
+    pal = g.add("SK_Palette", S, image=pp[0], source="auto", colors=st[6], preset="PICO-8", dither="none",
+                dither_strength=0.5, shared_palette=True, style_palette=st[11])
+    cl = g.add("SK_Cleanup", S, image=pal[0], speck_size=2, max_contrast=0.12, outline="none", outline_color="#140c1c",
+               outline_diagonal=False, darken=0.45)
+    one = g.add("SK_SplitRow", S, title="Cut the row apart", image=cl[0], sprite_width=st[10])
+    save(g, O, one[0], "hd2d_character")
+    return g
+
+
+def wf01d(oi):
+    g = Graph(oi, "01d_text_to_hd2d_scene", "Text → HD-2D Scene (Anima + Octopath LoRA)",
+              "A whole diorama with lighting, blur and small characters, for concept art and mock-ups.")
+    P, M, O = "1 · Scene", "2 · Generate (Anima Turbo, 10 steps)", "3 · Save"
+    g.note(P, "## Text → HD-2D scene\nDescribe the place, the time of day, the light sources and who is in it. For one character, start with `1girl, solo` "
+              "or `1boy, solo`, or the model draws several copies. The picture is "
+              "saved as drawn: the glow and blur are the point, so it is **not** snapped to a pixel grid." + OCTO_NOTE)
+    st = g.add("SK_StylePreset", P, subject="1girl, solo, a red-haired swordswoman in a white coat standing in a deserted stone "
+               "courtyard at night, torches on stone pillars, moss on the cobblestones", style="HD-2D scene (Octopath-like)", model="anima",
+               art_width=0, art_height=0, colors=0, background="auto", long_side=1216, extra="")
+    dec = anima_picture(g, M, st)
+    g.add("SaveImage", O, title="Save scene", images=dec[0], filename_prefix="spritekiln/hd2d_scene")
     return g
 
 
@@ -204,12 +311,12 @@ def wf03(oi):
     dec = klein_sample(g, M, m, clip, vae, st[0], st[4], st[5], refs=[r1, r2])
     g.add("PreviewImage", M, title="Raw model output", images=dec[0])
     mask = birefnet_mask(g, S, dec[0])
-    bg = g.add("SK_BackgroundRemove", S, image=dec[0], mode="mask_and_key", tolerance=0.08, mask_threshold=0.5,
+    bg = g.add("SK_BackgroundRemove", S, image=dec[0], mode="mask_and_key", tolerance=0.05, mask_threshold=0.5,
                enabled=st[7], foreground_mask=mask)
     pp = g.add("SK_PixelPerfect", S, image=bg[0], mode="fixed_size", width=st[2], height=st[3], scale=16,
-               method="dominant", pre_colors=48)
+               method="dominant", pre_colors=48, colors=st[6])
     pal = g.add("SK_Palette", S, image=pp[0], source="auto", colors=st[6], preset="PICO-8", dither="none",
-                dither_strength=0.5, shared_palette=True)
+                dither_strength=0.5, shared_palette=True, style_palette=st[11])
     cl = g.add("SK_Cleanup", S, image=pal[0], speck_size=2, max_contrast=0.12, outline="none", outline_color="#140c1c",
                outline_diagonal=False, darken=0.45)
     save(g, O, cl[0], "ref2pixel")
@@ -378,7 +485,7 @@ WALK_PROMPT = ("The spritesheet is a 4 by 4 grid of four rows of frames - first 
 
 def _walk_post(g, S, O, dec):
     mask = birefnet_mask(g, S, dec[0])
-    bg = g.add("SK_BackgroundRemove", S, image=dec[0], mode="mask_and_key", tolerance=0.08, mask_threshold=0.5, enabled=True,
+    bg = g.add("SK_BackgroundRemove", S, image=dec[0], mode="mask_and_key", tolerance=0.05, mask_threshold=0.5, enabled=True,
                foreground_mask=mask)
     pp = g.add("SK_PixelPerfect", S, title="512 → 128 (x4, as trained)", image=bg[0], mode="fixed_size", width=128,
                height=128, scale=4, method="dominant", pre_colors=48)
@@ -428,7 +535,62 @@ def wf09b(oi):
     return g
 
 
-def wan14(g, grp, positive_text, negative_text, start, width, height, length, end=None, seamless=False, pixel=True):
+COMBAT_ROWS = ("facing down", "facing left", "facing right", "back view facing up")
+COMBAT_PROMPT = (
+    "Create a pixel art spritesheet of the character in the image. Keep the appearance the same. The spritesheet is a 6 by 4 "
+    "grid of four rows and six columns of frames - " + " ".join(
+        "%s row is 3 walking frames %s, 2 arm swing attack frames %s, and 1 hurt frame %s." % (n, d, d, d)
+        for n, d in zip(("First", "Second", "Third", "Fourth"), COMBAT_ROWS)))
+
+
+def wf09c(oi):
+    g = Graph(oi, "09c_walk_attack_hurt_sheet", "4-Direction Walk + Attack + Hurt Sheet from a Reference (Qwen edit + LoRA)",
+              "24 frames of 32×48 from one picture: 3 walk, 2 attack and 1 hurt frame facing down, left, right and up.")
+    P, M, S, O = ("1 · Character reference", "2 · Generate 768² sheet (Qwen-Image-Edit-2511, 4 steps)",
+                  "3 · Pixel-perfect 192²", "4 · Sheet + GIFs")
+    g.note(P, "## Walk + attack + hurt sheet\nUse a clear, full-body image of the character. Attacks are arm swings "
+              "without a weapon. Needs ComfyUI-GGUF and the models listed by "
+              "`python scripts/download_models.py --workflow 09c --list`.")
+    ref = load_sprite(g, P, "Character reference", EX_SPRITE)
+    cv = g.add("SK_ToCanvas", P, image=ref[0], long_side=768, multiple=16, background="white", custom_color="#ffffff", padding=4)
+    unet = g.add("UnetLoaderGGUF", M, unet_name=Q_UNET)
+    m = g.add("LoraLoaderModelOnly", M, title="Walk + combat sheet LoRA", model=unet[0], lora_name=Q_COMBAT, strength_model=1.0)
+    m = g.add("ModelSamplingAuraFlow", M, model=m[0], shift=3.1)
+    m = g.add("CFGNorm", M, model=m[0], strength=1.0)
+    m = g.add("LoraLoaderModelOnly", M, title="Lightning 4-step LoRA", model=m[0], lora_name=Q_LIGHT, strength_model=1.0)
+    clip = g.add("CLIPLoader", M, clip_name=Q_CLIP, type="qwen_image", device="default")
+    vae = g.add("VAELoader", M, vae_name=Q_VAE)
+    pos = g.add("TextEncodeQwenImageEditPlus", M, clip=clip[0], prompt=COMBAT_PROMPT, vae=vae[0], image1=cv[0])
+    neg = g.add("TextEncodeQwenImageEditPlus", M, clip=clip[0], prompt="", vae=vae[0], image1=cv[0])
+    pos = g.add("FluxKontextMultiReferenceLatentMethod", M, conditioning=pos[0], reference_latents_method="index_timestep_zero")
+    neg = g.add("FluxKontextMultiReferenceLatentMethod", M, conditioning=neg[0], reference_latents_method="index_timestep_zero")
+    lat = g.add("EmptySD3LatentImage", M, width=768, height=768, batch_size=1)
+    ks = g.add("KSampler", M, model=m[0], seed=SEED, steps=4, cfg=1.0, sampler_name="euler", scheduler="simple",
+               positive=pos[0], negative=neg[0], latent_image=lat[0], denoise=1.0)
+    dec = g.add("VAEDecode", M, samples=ks[0], vae=vae[0])
+    g.add("PreviewImage", M, title="Raw sheet", images=dec[0])
+    bg = g.add("SK_BackgroundRemove", S, image=dec[0], mode="mask_and_key", tolerance=0.05, mask_threshold=0.5,
+               enabled=True, remove_shadow=False, foreground_mask=birefnet_mask(g, S, dec[0]))
+    pp = g.add("SK_PixelPerfect", S, title="768 → 192 (x4, as trained)", image=bg[0], mode="fixed_size", width=192,
+               height=192, scale=4, method="dominant", pre_colors=48)
+    pal = g.add("SK_Palette", S, image=pp[0], source="auto", colors=32, preset="PICO-8", dither="none",
+                dither_strength=0.5, shared_palette=True)
+    cl = g.add("SK_Cleanup", S, image=pal[0], speck_size=2, max_contrast=0.12, outline="none", outline_color="#140c1c",
+               outline_diagonal=False, darken=0.45)
+    save(g, O, cl[0], "combatsheet")
+    fr = g.add("SK_SliceSheet", O, sheet=cl[0], rows=4, columns=6, inset=0, order="row_major")
+    for row, name in enumerate(["down", "left", "right", "up"]):
+        walk = g.add("ImageFromBatch", O, title="Walk " + name, image=fr[0], batch_index=row * 6, length=3)
+        loop = g.add("SK_FrameSelect", O, title="Ping-pong 0-1-2-1", frames=walk[0], count=4, mode="ping_pong",
+                     skip_start=0, min_loop_fraction=0.4)
+        save(g, O, loop[0], "combat_walk_" + name, animation=True, fps=6.0)
+        attack = g.add("ImageFromBatch", O, title="Attack " + name, image=fr[0], batch_index=row * 6 + 3, length=2)
+        save(g, O, attack[0], "combat_attack_" + name, animation=True, fps=6.0)
+    return g
+
+
+def wan14(g, grp, positive_text, negative_text, start, width, height, length, end=None, seamless=False, pixel=True,
+          walk=False):
     """Wan 2.2 I2V 14B (GGUF Q4) + Lightning 4-step + pixel-animate LoRA, high→low noise experts.
     end=None: free image-to-video. end=image: first/last-frame (loops when end == start)."""
     clip = g.add("CLIPLoader", grp, clip_name=W_CLIP, type="wan", device="default")
@@ -438,7 +600,10 @@ def wan14(g, grp, positive_text, negative_text, start, width, height, length, en
         u = g.add("UnetLoaderGGUF", grp, title="Wan 2.2 I2V 14B " + tag + " noise", unet_name=unet_name)
         x = g.add("LoraLoaderModelOnly", grp, title="Lightning 4-step (" + tag + ")", model=u[0], lora_name=light,
                   strength_model=1.0)
-        if pixel:
+        if walk:  # takes the place of the pixel-animate LoRA
+            x = g.add("LoraLoaderModelOnly", grp, title="Pixel walk LoRA (" + tag + ")", model=x[0],
+                      lora_name=W14_WALK_H if tag == "high" else W14_WALK_L, strength_model=0.8)
+        elif pixel:
             x = g.add("LoraLoaderModelOnly", grp, title="Pixel-animate LoRA (" + tag + ")", model=x[0],
                       lora_name=W14_PIXEL, strength_model=1.0)
         x = g.add("ModelSamplingSD3", grp, model=x[0], shift=5.0)
@@ -499,6 +664,26 @@ def wf10(oi):
     return g
 
 
+def wf10b(oi):
+    g = Graph(oi, "10b_walk_cycle", "Walk Cycle from a Sprite (Wan 2.2 14B + pixel walk LoRA)",
+              "A side-view walk with clearer steps than the walk preset of workflow 10.")
+    I, M, S, O = "1 · Sprite", "2 · Video (Wan 2.2 14B + walk LoRA, 4 steps)", "3 · Frames → pixel grid (shared palette)", "4 · Save GIF + sheet"
+    g.note(I, "## Walk cycle\nFor a character seen **from the side**. Same as workflow 10 with the walk preset, but with a LoRA "
+              "trained on pixel art walks: both legs take real steps, and held items stay steadier. Not happy with a walk? "
+              "Try another seed.\nThe walk LoRA is an extra download: "
+              "`python scripts/download_models.py --workflow 10b`.")
+    sp, cv = _sprite_in(g, I, title="Sprite", padding=8, long_side=640, multiple=16, target=(640, 640))
+    nf = g.add("PrimitiveInt", I, title="Sprite frames", value=8)
+    vf = g.add("PrimitiveInt", I, title="Video frames (4n+1)", value=33)
+    # "pix3lwalk" is the word the LoRA was trained on
+    dec = wan14(g, M, "pix3lwalk, side view character walk animation, plain solid flat gray background, static camera",
+                WAN_NEG_TEXT, cv[0], cv[2], cv[3], vf[0], walk=True)
+    g.add("SaveAnimatedWEBP", M, title="Raw video preview", images=dec[0], filename_prefix="spritekiln/raw_walk",
+          fps=16.0, lossless=False, quality=85, method="default")
+    _anim_post(g, S, O, dec[0], cv, sp, (None, None, nf[0], 10.0, True), "walk")
+    return g
+
+
 def wf11(oi):
     g = Graph(oi, "11_animate_sprite_hq_loop", "Animate Sprite – seamless loop (Wan 2.2 14B first = last frame)",
               "First and last video frame are your sprite: perfect loops and 'returns to the starting pose' motions.")
@@ -543,9 +728,9 @@ def wf12(oi):
     ks = zimage_sample(g, M, sm, clip, st[0], st[4], st[5])
     dec = g.add("SK_SeamlessVAEDecode", M, samples=ks[0], vae=vae[0], axes="both", pad_latent=8)
     pp = g.add("SK_PixelPerfect", M, image=dec[0], mode="fixed_size", width=st[2], height=st[3], scale=16,
-               method="dominant", pre_colors=48)
+               method="dominant", pre_colors=48, colors=st[6])
     pal = g.add("SK_Palette", M, image=pp[0], source="auto", colors=st[6], preset="PICO-8", dither="none",
-                dither_strength=0.5, shared_palette=True)
+                dither_strength=0.5, shared_palette=True, style_palette=st[11])
     save(g, O, pal[0], "tile")
     tp = g.add("SK_TilePreview", O, image=pal[0], repeat_x=3, repeat_y=3)
     big = g.add("SK_ScaleNearest", O, image=tp[0], scale=6)
@@ -698,6 +883,77 @@ def wf17(oi):
     return g
 
 
+def _gear_fit(g, M, lora, title, prompt, canvas, gear):
+    """Qwen-Image-Edit-2511 with one of the Gear Fit LoRAs, 4 steps."""
+    unet = g.add("UnetLoaderGGUF", M, unet_name=Q_UNET)
+    m = g.add("LoraLoaderModelOnly", M, title=title, model=unet[0], lora_name=lora, strength_model=1.0)
+    m = g.add("ModelSamplingAuraFlow", M, model=m[0], shift=3.1)
+    m = g.add("CFGNorm", M, model=m[0], strength=1.0)
+    m = g.add("LoraLoaderModelOnly", M, title="Lightning 4-step LoRA", model=m[0], lora_name=Q_LIGHT, strength_model=1.0)
+    clip = g.add("CLIPLoader", M, clip_name=Q_CLIP, type="qwen_image", device="default")
+    vae = g.add("VAELoader", M, vae_name=Q_VAE)
+    cond = []
+    for text in (prompt, " "):
+        c = g.add("TextEncodeQwenImageEditPlus", M, clip=clip[0], prompt=text, vae=vae[0], image1=canvas, image2=gear)
+        cond.append(g.add("FluxKontextMultiReferenceLatentMethod", M, conditioning=c[0],
+                          reference_latents_method="index_timestep_zero"))
+    lat = g.add("VAEEncode", M, pixels=canvas, vae=vae[0])
+    ks = g.add("KSampler", M, model=m[0], seed=SEED, steps=4, cfg=1.0, sampler_name="euler", scheduler="simple",
+               positive=cond[0][0], negative=cond[1][0], latent_image=lat[0], denoise=1.0)
+    return g.add("VAEDecode", M, samples=ks[0], vae=vae[0])
+
+
+def _save_gear_layer(g, L, O, base, equipped, min_area=3):
+    """Keep only what changed, as a transparent layer, and save it with a preview."""
+    ex = g.add("SK_LayerExtract", L, base=base, equipped=equipped, tolerance=0.07, min_area=min_area, grow=0)
+    layer = g.add("SK_ListToBatch", L, title="Layer frames", images=ex[0])
+    comp = g.add("SK_ListToBatch", L, title="Composite frames", images=ex[1])
+    pal = g.add("SK_Palette", L, title="One palette for the layer", image=layer[0], source="auto", colors=16,
+                preset="PICO-8", dither="none", dither_strength=0.5, shared_palette=True)
+    g.add("SK_SavePixelArt", O, images=pal[0], filename_prefix="spritekiln/gear_layer", upscale=8, as_animation=True,
+          fps=8.0, sheet_columns=0)
+    g.add("SK_SavePixelArt", O, images=comp[0], filename_prefix="spritekiln/gear_preview", upscale=8, as_animation=True,
+          fps=8.0, sheet_columns=0)
+    return g
+
+
+def _dress_frames(g, I, M, S, L, O, gear_fit=False):
+    """Everything 18 and 18b share: dress each frame, go back to the pixel grid, keep only what changed."""
+    sheet = load_sprite(g, I, "Base animation sheet", EX_SHEET)
+    allf = g.add("SK_SliceSheet", I, sheet=sheet[0], rows=4, columns=4, inset=0, order="row_major")
+    frames = g.add("ImageFromBatch", I, title="Frames to dress (start, count)", image=allf[0], batch_index=0, length=4)
+    gear = g.add("LoadImage", I, title="Gear reference (image 2)", image=EX_ITEM if gear_fit else EX_REF)
+    item = g.add("PrimitiveStringMultiline", I, title="Gear description", value="a round wooden shield with an iron rim, held in the left hand" if gear_fit else "a golden crown and a blue cape")
+    if gear_fit:
+        # the sentence Gear Fit was trained on
+        txt = g.add("StringConcatenate", I, string_a="Put the item from image 2 on the character in image 1:",
+                    string_b=item[0], delimiter=" ")
+        txt = g.add("StringConcatenate", I, string_a=txt[0], string_b=(
+            ". Keep the pose, facing and everything else the same."), delimiter="")
+    else:
+        txt = g.add("StringConcatenate", I, string_a="Dress the pixel art character in image 1 with", string_b=item[0],
+                    delimiter=" ")
+        txt = g.add("StringConcatenate", I, string_a=txt[0], string_b=(
+            "as shown in image 2. Keep exactly the same pose, body, proportions, position, size and pixel art style; only "
+            "add the equipment. Plain solid flat gray background."), delimiter=" ")
+    lst = g.add("SK_BatchToList", I, images=frames[0])
+    cv = g.add("SK_ToCanvas", M, image=lst[0], long_side=1024, multiple=16, background="gray", custom_color="#808080",
+               padding=0)
+    if gear_fit:
+        # The 1024 canvas matters: the text encode node scales pictures to 1024², and at another size the character is
+        # redrawn bigger or shifted, so the layer fills up with body pixels.
+        dec = _gear_fit(g, M, Q_GEAR, "Gear Fit LoRA", txt[0], cv[0], gear[0])
+    else:
+        m, clip, vae = klein_models(g, M, loras=[(K_LORA, 0.5, "Pixel-art LoRA (klein)")])
+        r1 = g.add("VAEEncode", M, pixels=cv[0], vae=vae[0])[0]
+        r2 = encode_ref(g, M, gear[0], vae)
+        dec = klein_sample(g, M, m, clip, vae, txt[0], cv[2], cv[3], refs=[r1, r2])
+    pp = g.add("SK_PixelPerfect", S, image=dec[0], mode="match_reference", width=64, height=64, scale=cv[1],
+               method="dominant", pre_colors=48, reference=cv[4])
+    bg = g.add("SK_BackgroundRemove", S, image=pp[0], mode="border_flood", tolerance=0.06, mask_threshold=0.5, enabled=True)
+    return _save_gear_layer(g, L, O, lst[0], bg[0])
+
+
 def wf18(oi):
     g = Graph(oi, "18_equipment_layer", "Equipment Layer for an Animation (paper-doll / swappable gear)",
               "Re-dress every frame of a base animation with a weapon/armour reference and extract it as a "
@@ -708,38 +964,59 @@ def wf18(oi):
               "and set its rows × columns. Load a picture of the **gear** (image 2) and describe it.\n"
               "Output: `*_layer_sheet.png` has the same layout as the base sheet and only contains the gear pixels. "
               "Your engine draws base + armour layer + weapon layer per frame. Run once per item; combine them with "
-              "*PF Composite Layers*.\nTip: generate the base as a plain 'underwear' version of the character so armour "
+              "*SK Composite Layers*.\nTip: generate the base as a plain 'underwear' version of the character so armour "
               "only ever adds pixels. Raise `tolerance` if body pixels leak into the layer.")
+    return _dress_frames(g, I, M, S, L, O)
+
+
+def wf18b(oi):
+    g = Graph(oi, "18b_equipment_layer_gear_fit", "Equipment Layer with Gear Fit (Qwen edit + LoRA)",
+              "Like 18, but slower and better at things held in the hands: one shield instead of two, and a real grip.")
+    I, M, S, L, O = ("1 · Base animation + gear", "2 · Dress every frame (Qwen-Image-Edit-2511 + Gear Fit)",
+                     "3 · Back to the grid", "4 · Extract layer", "5 · Save layer + preview")
+    g.note(I, "## Swappable equipment with Gear Fit\nSame inputs and outputs as 18. Use a picture of the item **on its own**, "
+              "filling most of the frame. Write what it is and where it goes: *on the head, worn on the body, worn on the "
+              "back, on both shoulders, held in the right hand, held in the left hand, held in both hands*.\n"
+              "Expect about 4-5 minutes per frame on a Mac. A frame whose layer shows parts of the body was redrawn: try "
+              "another seed for it.\nThe LoRA is a download by hand (free, needs a Civitai login). **Credit \"Spritely "
+              "(spritely.studio)\" when you publish what you make with it**; you may sell the images. Models: "
+              "`python scripts/download_models.py --workflow 18b --list`.")
+    return _dress_frames(g, I, M, S, L, O, gear_fit=True)
+
+
+def wf18c(oi):
+    g = Graph(oi, "18c_equipment_layer_sheet", "Equipment Layer for a Whole Animation (Gear Fit Sheet)",
+              "Dresses eight frames at once with Qwen edit + the Gear Fit Sheet LoRA: much faster than 18b, for whole animations.")
+    I, M, S, L, O = ("1 · Base animation + gear", "2 · Dress eight frames at once (Qwen-Image-Edit-2511 + Gear Fit Sheet)",
+                     "3 · Back to the grid", "4 · Extract layer", "5 · Save layer + preview")
+    g.note(I, "## Equipment for a whole animation\nSame inputs and outputs as 18b, but eight frames share one picture: about "
+              "3-6 minutes per eight frames on a Mac. More frames run in groups of eight.\n"
+              "Use a picture of the item **on its own**. Write what it is and where it goes: *on the head, worn on the body, "
+              "worn on the back, on both shoulders, held in one hand, held in the left hand, carried low in one hand*. A "
+              "character with empty hands works best.\nLeave empty space around the character for long items: a sword is cut off at the edge of its frame. Unusual poses can miss the item or get two: try another seed, or redo "
+              "that frame with 18b.\nThe LoRA is a download by hand (free, needs a Civitai login). **Credit \"Spritely "
+              "(spritely.studio)\" when you publish what you make with it**; you may sell the images. Models: "
+              "`python scripts/download_models.py --workflow 18c --list`.")
     sheet = load_sprite(g, I, "Base animation sheet", EX_SHEET)
     allf = g.add("SK_SliceSheet", I, sheet=sheet[0], rows=4, columns=4, inset=0, order="row_major")
-    frames = g.add("ImageFromBatch", I, title="Frames to dress (start, count)", image=allf[0], batch_index=0, length=4)
-    gear = g.add("LoadImage", I, title="Gear reference (image 2)", image=EX_REF)
-    item = g.add("PrimitiveStringMultiline", I, title="Gear description", value="a golden crown and a blue cape")
-    txt = g.add("StringConcatenate", I, string_a="Dress the pixel art character in image 1 with", string_b=item[0],
-                delimiter=" ")
+    frames = g.add("ImageFromBatch", I, title="Frames to dress (start, count)", image=allf[0], batch_index=0, length=8)
+    gear = g.add("LoadImage", I, title="Gear reference (image 2)", image=EX_ITEM)
+    item = g.add("PrimitiveStringMultiline", I, title="Gear description",
+                 value="a round wooden shield with an iron rim held in the left hand")
+    # the sentence Gear Fit Sheet was trained on
+    txt = g.add("StringConcatenate", I, string_a=(
+        "Put the item from image 2 on the character in every frame of the sprite sheet in image 1:"), string_b=item[0],
+        delimiter=" ")
     txt = g.add("StringConcatenate", I, string_a=txt[0], string_b=(
-        "as shown in image 2. Keep exactly the same pose, body, proportions, position, size and pixel art style; only "
-        "add the equipment. Plain solid flat gray background."), delimiter=" ")
-    lst = g.add("SK_BatchToList", I, images=frames[0])
-    cv = g.add("SK_ToCanvas", M, image=lst[0], long_side=1024, multiple=16, background="gray", custom_color="#808080",
-               padding=0)
-    m, clip, vae = klein_models(g, M, loras=[(K_LORA, 0.5, "Pixel-art LoRA (klein)")])
-    r1 = g.add("VAEEncode", M, pixels=cv[0], vae=vae[0])[0]
-    r2 = encode_ref(g, M, gear[0], vae)
-    dec = klein_sample(g, M, m, clip, vae, txt[0], cv[2], cv[3], refs=[r1, r2])
+        ". Keep the poses, the frame layout and everything else the same."), delimiter="")
+    # 1456x720 is the 2:1 size that the text encode node does not rescale, so the frames stay where they are
+    cv = g.add("SK_FramesToGrid", M, frames=frames[0], columns=4, rows=2, width=1456, height=720, background="#808080")
+    dec = _gear_fit(g, M, Q_GEAR_SHEET, "Gear Fit Sheet LoRA", txt[0], cv[0], gear[0])
     pp = g.add("SK_PixelPerfect", S, image=dec[0], mode="match_reference", width=64, height=64, scale=cv[1],
-               method="dominant", pre_colors=48, reference=cv[4])
+               method="dominant", pre_colors=48, reference=cv[2])
     bg = g.add("SK_BackgroundRemove", S, image=pp[0], mode="border_flood", tolerance=0.06, mask_threshold=0.5, enabled=True)
-    ex = g.add("SK_LayerExtract", L, base=lst[0], equipped=bg[0], tolerance=0.07, min_area=3, grow=0)
-    layer = g.add("SK_ListToBatch", L, title="Layer frames", images=ex[0])
-    comp = g.add("SK_ListToBatch", L, title="Composite frames", images=ex[1])
-    pal = g.add("SK_Palette", L, title="One palette for the layer", image=layer[0], source="auto", colors=16,
-                preset="PICO-8", dither="none", dither_strength=0.5, shared_palette=True)
-    g.add("SK_SavePixelArt", O, images=pal[0], filename_prefix="spritekiln/gear_layer", upscale=8, as_animation=True,
-          fps=8.0, sheet_columns=0)
-    g.add("SK_SavePixelArt", O, images=comp[0], filename_prefix="spritekiln/gear_preview", upscale=8, as_animation=True,
-          fps=8.0, sheet_columns=0)
-    return g
+    cut = g.add("SK_GridToFrames", S, images=bg[0], frames=frames[0], columns=4, rows=2)
+    return _save_gear_layer(g, L, O, frames[0], cut[0], min_area=6)
 
 
 def wf19(oi):
@@ -762,9 +1039,9 @@ def wf19(oi):
     first = g.add("VAEDecode", G, samples=ks[0], vae=vae[0])
     g.add("PreviewImage", G, title="Frame 1", images=first[0])
     pp0 = g.add("SK_PixelPerfect", G, title="Frame 1 → pixel grid", image=first[0], mode="fixed_size", width=st[2],
-                height=st[3], scale=16, method="dominant", pre_colors=48)
+                height=st[3], scale=16, method="dominant", pre_colors=48, colors=st[6])
     pal0 = g.add("SK_Palette", G, image=pp0[0], source="auto", colors=st[6], preset="PICO-8", dither="none",
-                 dither_strength=0.5, shared_palette=True)
+                 dither_strength=0.5, shared_palette=True, style_palette=st[11])
     cv = g.add("SK_ToCanvas", G, title="Sprite → video canvas", image=pal0[0], long_side=640, multiple=16,
                background="black", custom_color="#000000", padding=8, target_width=640, target_height=640)
     dec = wan14(g, M, ap[0], ap[1], cv[0], cv[2], cv[3], vf[0])
@@ -823,7 +1100,7 @@ def wf21(oi):
               "Hue-shifted ramps, enemy/team colour variants, recolours and pixel-art upscaling.")
     I, C, U, O = "1 · Sprite", "2 · Colour tools", "3 · Pixel-art upscale", "4 · Save"
     g.note(I, "## Colour & upscale tools\n**Colour Ramp** builds hue-shifted ramps (shadows lean blue-violet, highlights "
-              "lean yellow) from base colours — feed its `hex` into *PF Palette* (source = hex) to recolour anything with "
+              "lean yellow) from base colours — feed its `hex` into *SK Palette* (source = hex) to recolour anything with "
               "it. **Palette Swap** maps exact colours (team colours, armour tiers). **Hue Shift** recolours in OKLab. "
               "**Scale2x/3x** upscale pixel art smoothly without inventing colours.")
     sp = load_sprite(g, I, "Sprite", EX_SPRITE)
@@ -857,7 +1134,7 @@ HD_EDIT_TEMPLATE = ("Turn the character in the image to a {direction}. Keep exac
 def hd_cutout(g, grp, image, out_long_side, trim=True, title=None, mode="mask_and_key", enabled=True):
     mask = birefnet_mask(g, grp, image)
     kw = {"title": title} if title else {}
-    return g.add("SK_HDCutout", grp, image=image, mode=mode, tolerance=0.08, remove_shadow=True, soft_edges=True,
+    return g.add("SK_HDCutout", grp, image=image, mode=mode, tolerance=0.05, remove_shadow=True, soft_edges=True,
                  decontaminate=True, trim=trim, margin=8, out_long_side=out_long_side, enabled=enabled,
                  foreground_mask=mask, **kw)
 
@@ -871,7 +1148,7 @@ def wf22(oi):
               "background that is removed with soft anti-aliased edges and edge-colour cleanup.")
     st = g.add("SK_HDStylePreset", P, subject="a cheerful lanky hero with a big red scarf, a blue tunic and a wooden sword",
                style="painted cartoon platformer (Rayman-like)", background="auto", out_long_side=0, extra="")
-    m, clip, vae = zimage_models(g, M, lora=None)
+    m, clip, vae = zimage_models(g, M, lora=st[6], style_lora=st[7], default_lora="")
     ks = zimage_sample(g, M, m, clip, st[0], st[2], st[3])
     dec = g.add("VAEDecode", M, samples=ks[0], vae=vae[0])
     g.add("PreviewImage", M, title="Raw model output", images=dec[0])
@@ -1073,7 +1350,97 @@ def wf28b(oi):
     return g
 
 
-WORKFLOWS = [wf01, wf02, wf03, wf04, wf05, wf06, wf07, wf08, wf09, wf09b, wf10, wf11, wf12, wf13, wf14, wf15, wf16, wf17, wf18, wf19, wf20, wf21, wf22, wf23, wf24, wf25, wf26, wf27, wf28, wf28b]
+RD_CAPTION = (
+    "An orange cat dressed as a chef. The cat's head sits at the top, round with two triangular ears pointing upward, the outer "
+    "fur a deep orange and the inner ears a lighter peach. Two round green eyes sit above a small pink nose, with a white muzzle. "
+    "A tall white chef's hat with a puffed top and a narrow band rests on the head. Below it, a white double-breasted jacket covers "
+    "the chest, with a row of small dark buttons and short sleeves ending at the elbows. Two orange forearms end in small paws; the "
+    "right paw holds a grey metal ladle upright. Below the jacket are short orange legs and a long orange tail curving to the "
+    "right. The cat stands upright on its hind legs, facing forward. It is centred in the frame as a full-body front view, filling "
+    "most of the height. The whole subject is visible with a clear margin on every side and nothing cut off. The background is "
+    "transparent. The art uses dark brown outlines, flat shading with soft highlights on the hat and jacket, and a warm palette of "
+    "orange, white, pink and green.")
+
+
+def wf29(oi):
+    g = Graph(oi, "29_rd_flow_64_sprites", "RD Flow 64 – native 64×64 sprites (optional)",
+              "Retro Diffusion's small open model draws straight on the 64×64 pixel grid, with real transparency.")
+    P, M, O = "1 · Caption", "2 · Generate (RD Flow 64, 16 steps)", "3 · Save"
+    g.note(P, "## RD Flow 64\nWrite **120–200 words** of plain description, in this order: what it is; each part from top to bottom with "
+              "colour and place; pose; view and framing; background; outline, shading and main colours. Short prompts work much "
+              "worse. The [prompting guide](https://github.com/Retro-Diffusion/rd-flow-64/blob/main/PROMPTING.md) has a text you can "
+              "give any chatbot to write captions for you.\n\n**Needs** the node pack "
+              "[rd-flow-64](https://github.com/Retro-Diffusion/rd-flow-64) with its `requirements.txt` installed in ComfyUI's Python. It downloads the model (6.8 GB) on the first run.\n\n"
+              "**On a Mac keep `text_device` on cpu.** On the Apple GPU the model misreads the caption. With an NVIDIA card, *auto* is "
+              "faster.\n\n**Memory:** the model stays loaded until ComfyUI restarts. Restart before a large job.\n\n"
+              "**Licence:** the model is for non-commercial use, but you may sell the pictures. They may not be used to train AI.")
+    cap = g.add("PrimitiveStringMultiline", P, title="Caption (120–200 words)", value=RD_CAPTION)
+    # the text reader gives wrong features on Apple GPUs (PyTorch MPS): sprites ignore the caption. The CPU is right everywhere.
+    m = g.add("RDFlow64Loader", M, text_device="cpu", model_device="auto", precision="auto", weights_path="")
+    s = g.add("RDFlow64Generate", M, rd_flow_64=m[0], caption=cap[0], seed=SEED, batch_size=4, background="transparent", steps=16,
+              guidance=4.0, scale=1, palette="")
+    save(g, O, s[3], "rd_flow_64")
+    g.add("PreviewAny", O, title="Colours of the first sprite", source=s[2])
+    return g
+
+
+SOLSTICE_NOTE = ("\n\n**Needs** the node pack [comfyui-pixel-art-nodes](https://github.com/thalismind/comfyui-pixel-art-nodes) "
+                 "with its `requirements.txt` installed in ComfyUI's Python. It downloads the models (about 0.8 GB) on the first run. Solstice 62M is Apache-2.0; its text encoder comes under "
+                 "Google's Gemma terms.")
+
+
+def solstice_models(g, grp, student):
+    m = g.add("PixelArtModelPicker", grp, title="Solstice 62M", family="Solstice", release="d62-1211", weight="safetensors",
+              student=student)
+    clip = g.add("PixelArtTextEncoderLoader", grp, title="Text encoder (Prism 140M)", encoder="Solstice Prism 140M",
+                 weight_dtype="default", allow_download=True)
+    return m, clip
+
+
+def wf30(oi):
+    g = Graph(oi, "30_solstice_32px_sprite", "Solstice 62M – native 32×32 sprites (optional)",
+              "A tiny model that draws 32×32 sprites with transparency in seconds.")
+    P, M, O = "1 · Prompt", "2 · Generate (Solstice, 20 steps)", "3 · Save"
+    g.note(P, "## Solstice 32×32\nName one object with its colours and a detail or two. It draws straight on the pixel grid, so there is "
+              "no grid to fix. Only the colours are reduced, because it draws hundreds of nearly equal ones." + SOLSTICE_NOTE)
+    text = g.add("PrimitiveStringMultiline", P, title="Prompt", value="golden crown with red rubies")
+    m, clip = solstice_models(g, M, "student-20-step")
+    c = g.add("PixelArtClipEncode", M, model=m[0], prompt=text[0], clip=clip[0])
+    s = g.add("PixelArtSampler", M, model=m[0], conditioning=c[0], seed=SEED, steps=0, guidance=4.0, preview_every=2)
+    pal = g.add("SK_Palette", O, title="Clean colours", image=s[0], source="auto", colors=24, preset="PICO-8", dither="none",
+                dither_strength=0.5, shared_palette=True)
+    save(g, O, pal[0], "solstice")
+    return g
+
+
+def wf30b(oi):
+    g = Graph(oi, "30b_solstice_corner_tileset", "Solstice – AI corner tileset, 16 tiles (optional)",
+              "Two materials in, 16 matching 32×32 tiles out, in the same order as wang16 in workflow 13.")
+    P, M, O = "1 · Materials", "2 · Generate (Solstice + Tileset LoRA)", "3 · Save"
+    g.note(P, "## Solstice tileset\nThe **first material** lies on top of the second. Tile order matches **wang16** in workflow 13: "
+              "top-left 1 + top-right 2 + bottom-left 4 + bottom-right 8, set where the first material is.\n\n`mode`: *compose* "
+              "keeps each material the same in every tile, *sheet* draws freer borders." + SOLSTICE_NOTE)
+    m, clip = solstice_models(g, M, "teacher")
+    m = g.add("PixelArtLoRA", M, title="Solstice Tileset LoRA", model=m[0], adapter="solstice_tileset.safetensors", strength=1.0)
+    t = g.add("PixelArtTilesetSampler", M, model=m[0], clip=clip[0], first_material="grey cobblestones", second_material="green moss",
+              mode="compose", seed=SEED, steps=0, guidance=4.0, preview_every=2, seam_px=4, tries=3)
+    # Solstice counts corners clockwise; wang16 counts row by row: the two middle groups of four swap places
+    parts = [g.add("ImageFromBatch", O, title="Tiles %d–%d" % (i, i + 3), image=t[0], batch_index=i, length=4)
+             for i in (0, 8, 4, 12)]
+    batch = parts[0]
+    for p in parts[1:]:
+        batch = g.add("ImageBatch", O, image1=batch[0], image2=p[0])
+    sheet = g.add("SK_SpriteSheet", O, images=batch[0], columns=4, padding=0)
+    pal = g.add("SK_Palette", O, title="Clean colours", image=sheet[0], source="auto", colors=32, preset="PICO-8", dither="none",
+                dither_strength=0.5, shared_palette=True)
+    save(g, O, pal[0], "solstice_wang16")
+    same = g.add("SK_Palette", O, title="Same colours for the map", image=t[1], source="palette_image", colors=32,
+                 preset="PICO-8", dither="none", dither_strength=0.5, shared_palette=True, palette_image=pal[0])
+    save(g, O, same[0], "solstice_example_map")
+    return g
+
+
+WORKFLOWS = [wf01, wf01b, wf01c, wf01d, wf02, wf03, wf04, wf05, wf06, wf07, wf08, wf09, wf09b, wf09c, wf10, wf10b, wf11, wf12, wf13, wf14, wf15, wf16, wf17, wf18, wf18b, wf18c, wf19, wf20, wf21, wf22, wf23, wf24, wf25, wf26, wf27, wf28, wf28b, wf29, wf30, wf30b]
 
 
 def main():

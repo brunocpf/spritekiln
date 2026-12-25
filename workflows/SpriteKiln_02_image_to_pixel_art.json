@@ -220,7 +220,7 @@
    ],
    "size": [
     320,
-    262
+    284
    ],
    "flags": {},
    "order": 5,
@@ -290,6 +290,11 @@
     {
      "name": "reference",
      "type": "IMAGE",
+     "link": null
+    },
+    {
+     "name": "colors",
+     "type": "INT",
      "link": null
     }
    ],
@@ -407,6 +412,11 @@
      "widget": {
       "name": "hex_palette"
      }
+    },
+    {
+     "name": "style_palette",
+     "type": "STRING",
+     "link": null
     }
    ],
    "outputs": [
@@ -1191,7 +1201,7 @@
    ],
    "size": [
     320,
-    262
+    284
    ],
    "flags": {},
    "order": 20,
@@ -1261,6 +1271,11 @@
     {
      "name": "reference",
      "type": "IMAGE",
+     "link": null
+    },
+    {
+     "name": "colors",
+     "type": "INT",
      "link": null
     }
    ],
@@ -1378,6 +1393,11 @@
      "widget": {
       "name": "hex_palette"
      }
+    },
+    {
+     "name": "style_palette",
+     "type": "STRING",
+     "link": null
     }
    ],
    "outputs": [
@@ -1748,7 +1768,7 @@
     0,
     1288,
     2620,
-    764
+    786
    ],
    "color": "#a1309b",
    "font_size": 24,

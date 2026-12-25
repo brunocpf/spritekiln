@@ -246,7 +246,7 @@
    ],
    "mode": "mask_and_key",
    "remove_shadow": true,
-   "tolerance": 0.08,
+   "tolerance": 0.05,
    "mask_threshold": 0.5,
    "enabled": true,
    "foreground_mask": [
