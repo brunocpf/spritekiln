@@ -30,6 +30,8 @@ Q_ANGLES, Q_LIGHT = ("qwen-image-edit-2511-multiple-angles-lora.safetensors",
                      "Qwen-Image-Edit-2511-Lightning-4steps-V1.0-bf16.safetensors")
 K_TINY = "spritekiln_klein_base_tiny_treasures.safetensors"
 Q_COMBAT = "spritekiln_qwen_walk_combat_sheet.safetensors"
+Q_GEAR = "gear-fit-v1.safetensors"
+W14_WALK_H, W14_WALK_L = "spritekiln_wan22_pixel_walk_high.safetensors", "spritekiln_wan22_pixel_walk_low.safetensors"
 A_UNET = "anima-turbo-v1.1.safetensors"
 A_CLIP = "qwen_3_06b_base.safetensors"
 A_VAE = "qwen_image_vae.safetensors"
@@ -42,6 +44,7 @@ EX_SPRITE = "spritekiln_example_sprite.png"      # 64x64 RGBA knight
 EX_REF = "spritekiln_example_reference.png"      # any image (photo / concept art)
 EX_STYLE = "spritekiln_example_style.png"        # pixel art whose style should be copied
 EX_SHEET = "spritekiln_example_sheet.png"        # 4x4 sprite sheet
+EX_ITEM = "spritekiln_example_item.png"          # one item on its own
 EX_FAKE = "spritekiln_example_fake_pixel.png"    # blurry upscaled "AI pixel art"
 
 SEED = 1234
@@ -586,7 +589,8 @@ def wf09c(oi):
     return g
 
 
-def wan14(g, grp, positive_text, negative_text, start, width, height, length, end=None, seamless=False, pixel=True):
+def wan14(g, grp, positive_text, negative_text, start, width, height, length, end=None, seamless=False, pixel=True,
+          walk=False):
     """Wan 2.2 I2V 14B (GGUF Q4) + Lightning 4-step + pixel-animate LoRA, high→low noise experts.
     end=None: free image-to-video. end=image: first/last-frame (loops when end == start)."""
     clip = g.add("CLIPLoader", grp, clip_name=W_CLIP, type="wan", device="default")
@@ -596,7 +600,10 @@ def wan14(g, grp, positive_text, negative_text, start, width, height, length, en
         u = g.add("UnetLoaderGGUF", grp, title="Wan 2.2 I2V 14B " + tag + " noise", unet_name=unet_name)
         x = g.add("LoraLoaderModelOnly", grp, title="Lightning 4-step (" + tag + ")", model=u[0], lora_name=light,
                   strength_model=1.0)
-        if pixel:
+        if walk:  # takes the place of the pixel-animate LoRA
+            x = g.add("LoraLoaderModelOnly", grp, title="Pixel walk LoRA (" + tag + ")", model=x[0],
+                      lora_name=W14_WALK_H if tag == "high" else W14_WALK_L, strength_model=0.8)
+        elif pixel:
             x = g.add("LoraLoaderModelOnly", grp, title="Pixel-animate LoRA (" + tag + ")", model=x[0],
                       lora_name=W14_PIXEL, strength_model=1.0)
         x = g.add("ModelSamplingSD3", grp, model=x[0], shift=5.0)
@@ -654,6 +661,26 @@ def wf10(oi):
     g.add("SaveAnimatedWEBP", M, title="Raw video preview", images=dec[0], filename_prefix="spritekiln/raw_anim",
           fps=16.0, lossless=False, quality=85, method="default")
     _anim_post(g, S, O, dec[0], cv, sp, ap, "anim")
+    return g
+
+
+def wf10b(oi):
+    g = Graph(oi, "10b_walk_cycle", "Walk Cycle from a Sprite (Wan 2.2 14B + pixel walk LoRA)",
+              "A side-view walk with clearer steps than the walk preset of workflow 10.")
+    I, M, S, O = "1 · Sprite", "2 · Video (Wan 2.2 14B + walk LoRA, 4 steps)", "3 · Frames → pixel grid (shared palette)", "4 · Save GIF + sheet"
+    g.note(I, "## Walk cycle\nFor a character seen **from the side**. Same as workflow 10 with the walk preset, but with a LoRA "
+              "trained on pixel art walks: both legs take real steps, and held items stay steadier. Not happy with a walk? "
+              "Try another seed.\nThe walk LoRA is an extra download: "
+              "`python scripts/download_models.py --workflow 10b`.")
+    sp, cv = _sprite_in(g, I, title="Sprite", padding=8, long_side=640, multiple=16, target=(640, 640))
+    nf = g.add("PrimitiveInt", I, title="Sprite frames", value=8)
+    vf = g.add("PrimitiveInt", I, title="Video frames (4n+1)", value=33)
+    # "pix3lwalk" is the word the LoRA was trained on
+    dec = wan14(g, M, "pix3lwalk, side view character walk animation, plain solid flat gray background, static camera",
+                WAN_NEG_TEXT, cv[0], cv[2], cv[3], vf[0], walk=True)
+    g.add("SaveAnimatedWEBP", M, title="Raw video preview", images=dec[0], filename_prefix="spritekiln/raw_walk",
+          fps=16.0, lossless=False, quality=85, method="default")
+    _anim_post(g, S, O, dec[0], cv, sp, (None, None, nf[0], 10.0, True), "walk")
     return g
 
 
@@ -856,35 +883,52 @@ def wf17(oi):
     return g
 
 
-def wf18(oi):
-    g = Graph(oi, "18_equipment_layer", "Equipment Layer for an Animation (paper-doll / swappable gear)",
-              "Re-dress every frame of a base animation with a weapon/armour reference and extract it as a "
-              "transparent layer that lines up with the base sheet frame-for-frame.")
-    I, M, S, L, O = ("1 · Base animation + gear", "2 · Dress every frame (klein 4B, same seed)", "3 · Back to the grid",
-                     "4 · Extract layer", "5 · Save layer + preview")
-    g.note(I, "## Swappable equipment\nLoad the **base** animation sheet (a body without the gear, e.g. from 10/16/17) "
-              "and set its rows × columns. Load a picture of the **gear** (image 2) and describe it.\n"
-              "Output: `*_layer_sheet.png` has the same layout as the base sheet and only contains the gear pixels. "
-              "Your engine draws base + armour layer + weapon layer per frame. Run once per item; combine them with "
-              "*PF Composite Layers*.\nTip: generate the base as a plain 'underwear' version of the character so armour "
-              "only ever adds pixels. Raise `tolerance` if body pixels leak into the layer.")
+def _dress_frames(g, I, M, S, L, O, gear_fit=False):
+    """Everything 18 and 18b share: dress each frame, go back to the pixel grid, keep only what changed."""
     sheet = load_sprite(g, I, "Base animation sheet", EX_SHEET)
     allf = g.add("SK_SliceSheet", I, sheet=sheet[0], rows=4, columns=4, inset=0, order="row_major")
     frames = g.add("ImageFromBatch", I, title="Frames to dress (start, count)", image=allf[0], batch_index=0, length=4)
-    gear = g.add("LoadImage", I, title="Gear reference (image 2)", image=EX_REF)
-    item = g.add("PrimitiveStringMultiline", I, title="Gear description", value="a golden crown and a blue cape")
-    txt = g.add("StringConcatenate", I, string_a="Dress the pixel art character in image 1 with", string_b=item[0],
-                delimiter=" ")
-    txt = g.add("StringConcatenate", I, string_a=txt[0], string_b=(
-        "as shown in image 2. Keep exactly the same pose, body, proportions, position, size and pixel art style; only "
-        "add the equipment. Plain solid flat gray background."), delimiter=" ")
+    gear = g.add("LoadImage", I, title="Gear reference (image 2)", image=EX_ITEM if gear_fit else EX_REF)
+    item = g.add("PrimitiveStringMultiline", I, title="Gear description", value="a round wooden shield with an iron rim, held in the left hand" if gear_fit else "a golden crown and a blue cape")
+    if gear_fit:
+        # the sentence Gear Fit was trained on
+        txt = g.add("StringConcatenate", I, string_a="Put the item from image 2 on the character in image 1:",
+                    string_b=item[0], delimiter=" ")
+        txt = g.add("StringConcatenate", I, string_a=txt[0], string_b=(
+            ". Keep the pose, facing and everything else the same."), delimiter="")
+    else:
+        txt = g.add("StringConcatenate", I, string_a="Dress the pixel art character in image 1 with", string_b=item[0],
+                    delimiter=" ")
+        txt = g.add("StringConcatenate", I, string_a=txt[0], string_b=(
+            "as shown in image 2. Keep exactly the same pose, body, proportions, position, size and pixel art style; only "
+            "add the equipment. Plain solid flat gray background."), delimiter=" ")
     lst = g.add("SK_BatchToList", I, images=frames[0])
     cv = g.add("SK_ToCanvas", M, image=lst[0], long_side=1024, multiple=16, background="gray", custom_color="#808080",
                padding=0)
-    m, clip, vae = klein_models(g, M, loras=[(K_LORA, 0.5, "Pixel-art LoRA (klein)")])
-    r1 = g.add("VAEEncode", M, pixels=cv[0], vae=vae[0])[0]
-    r2 = encode_ref(g, M, gear[0], vae)
-    dec = klein_sample(g, M, m, clip, vae, txt[0], cv[2], cv[3], refs=[r1, r2])
+    if gear_fit:
+        # The 1024 canvas matters: the text encode node scales pictures to 1024², and at another size the character is
+        # redrawn bigger or shifted, so the layer fills up with body pixels.
+        unet = g.add("UnetLoaderGGUF", M, unet_name=Q_UNET)
+        m = g.add("LoraLoaderModelOnly", M, title="Gear Fit LoRA", model=unet[0], lora_name=Q_GEAR, strength_model=1.0)
+        m = g.add("ModelSamplingAuraFlow", M, model=m[0], shift=3.1)
+        m = g.add("CFGNorm", M, model=m[0], strength=1.0)
+        m = g.add("LoraLoaderModelOnly", M, title="Lightning 4-step LoRA", model=m[0], lora_name=Q_LIGHT, strength_model=1.0)
+        clip = g.add("CLIPLoader", M, clip_name=Q_CLIP, type="qwen_image", device="default")
+        vae = g.add("VAELoader", M, vae_name=Q_VAE)
+        cond = []
+        for prompt in (txt[0], " "):
+            c = g.add("TextEncodeQwenImageEditPlus", M, clip=clip[0], prompt=prompt, vae=vae[0], image1=cv[0], image2=gear[0])
+            cond.append(g.add("FluxKontextMultiReferenceLatentMethod", M, conditioning=c[0],
+                              reference_latents_method="index_timestep_zero"))
+        lat = g.add("VAEEncode", M, pixels=cv[0], vae=vae[0])
+        ks = g.add("KSampler", M, model=m[0], seed=SEED, steps=4, cfg=1.0, sampler_name="euler", scheduler="simple",
+                   positive=cond[0][0], negative=cond[1][0], latent_image=lat[0], denoise=1.0)
+        dec = g.add("VAEDecode", M, samples=ks[0], vae=vae[0])
+    else:
+        m, clip, vae = klein_models(g, M, loras=[(K_LORA, 0.5, "Pixel-art LoRA (klein)")])
+        r1 = g.add("VAEEncode", M, pixels=cv[0], vae=vae[0])[0]
+        r2 = encode_ref(g, M, gear[0], vae)
+        dec = klein_sample(g, M, m, clip, vae, txt[0], cv[2], cv[3], refs=[r1, r2])
     pp = g.add("SK_PixelPerfect", S, image=dec[0], mode="match_reference", width=64, height=64, scale=cv[1],
                method="dominant", pre_colors=48, reference=cv[4])
     bg = g.add("SK_BackgroundRemove", S, image=pp[0], mode="border_flood", tolerance=0.06, mask_threshold=0.5, enabled=True)
@@ -898,6 +942,36 @@ def wf18(oi):
     g.add("SK_SavePixelArt", O, images=comp[0], filename_prefix="spritekiln/gear_preview", upscale=8, as_animation=True,
           fps=8.0, sheet_columns=0)
     return g
+
+
+def wf18(oi):
+    g = Graph(oi, "18_equipment_layer", "Equipment Layer for an Animation (paper-doll / swappable gear)",
+              "Re-dress every frame of a base animation with a weapon/armour reference and extract it as a "
+              "transparent layer that lines up with the base sheet frame-for-frame.")
+    I, M, S, L, O = ("1 · Base animation + gear", "2 · Dress every frame (klein 4B, same seed)", "3 · Back to the grid",
+                     "4 · Extract layer", "5 · Save layer + preview")
+    g.note(I, "## Swappable equipment\nLoad the **base** animation sheet (a body without the gear, e.g. from 10/16/17) "
+              "and set its rows × columns. Load a picture of the **gear** (image 2) and describe it.\n"
+              "Output: `*_layer_sheet.png` has the same layout as the base sheet and only contains the gear pixels. "
+              "Your engine draws base + armour layer + weapon layer per frame. Run once per item; combine them with "
+              "*PF Composite Layers*.\nTip: generate the base as a plain 'underwear' version of the character so armour "
+              "only ever adds pixels. Raise `tolerance` if body pixels leak into the layer.")
+    return _dress_frames(g, I, M, S, L, O)
+
+
+def wf18b(oi):
+    g = Graph(oi, "18b_equipment_layer_gear_fit", "Equipment Layer with Gear Fit (Qwen edit + LoRA)",
+              "Like 18, but slower and better at things held in the hands: one shield instead of two, and a real grip.")
+    I, M, S, L, O = ("1 · Base animation + gear", "2 · Dress every frame (Qwen-Image-Edit-2511 + Gear Fit)",
+                     "3 · Back to the grid", "4 · Extract layer", "5 · Save layer + preview")
+    g.note(I, "## Swappable equipment with Gear Fit\nSame inputs and outputs as 18. Use a picture of the item **on its own**, "
+              "filling most of the frame. Write what it is and where it goes: *on the head, worn on the body, worn on the "
+              "back, on both shoulders, held in the right hand, held in the left hand, held in both hands*.\n"
+              "Expect about 4-5 minutes per frame on a Mac. A frame whose layer shows parts of the body was redrawn: try "
+              "another seed for it.\nThe LoRA is a download by hand (free, needs a Civitai login). **Credit \"Spritely "
+              "(spritely.studio)\" when you publish what you make with it**; you may sell the images. Models: "
+              "`python scripts/download_models.py --workflow 18b --list`.")
+    return _dress_frames(g, I, M, S, L, O, gear_fit=True)
 
 
 def wf19(oi):
@@ -1321,7 +1395,7 @@ def wf30b(oi):
     return g
 
 
-WORKFLOWS = [wf01, wf01b, wf01c, wf01d, wf02, wf03, wf04, wf05, wf06, wf07, wf08, wf09, wf09b, wf09c, wf10, wf11, wf12, wf13, wf14, wf15, wf16, wf17, wf18, wf19, wf20, wf21, wf22, wf23, wf24, wf25, wf26, wf27, wf28, wf28b, wf29, wf30, wf30b]
+WORKFLOWS = [wf01, wf01b, wf01c, wf01d, wf02, wf03, wf04, wf05, wf06, wf07, wf08, wf09, wf09b, wf09c, wf10, wf10b, wf11, wf12, wf13, wf14, wf15, wf16, wf17, wf18, wf18b, wf19, wf20, wf21, wf22, wf23, wf24, wf25, wf26, wf27, wf28, wf28b, wf29, wf30, wf30b]
 
 
 def main():

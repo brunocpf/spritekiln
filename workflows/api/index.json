@@ -90,6 +90,12 @@
   "nodes": 32
  },
  {
+  "file": "SpriteKiln_10b_walk_cycle.json",
+  "title": "Walk Cycle from a Sprite (Wan 2.2 14B + pixel walk LoRA)",
+  "description": "A side-view walk with clearer steps than the walk preset of workflow 10.",
+  "nodes": 32
+ },
+ {
   "file": "SpriteKiln_11_animate_sprite_hq_loop.json",
   "title": "Animate Sprite – seamless loop (Wan 2.2 14B first = last frame)",
   "description": "First and last video frame are your sprite: perfect loops and 'returns to the starting pose' motions.",
@@ -136,6 +142,12 @@
   "title": "Equipment Layer for an Animation (paper-doll / swappable gear)",
   "description": "Re-dress every frame of a base animation with a weapon/armour reference and extract it as a transparent layer that lines up with the base sheet frame-for-frame.",
   "nodes": 39
+ },
+ {
+  "file": "SpriteKiln_18b_equipment_layer_gear_fit.json",
+  "title": "Equipment Layer with Gear Fit (Qwen edit + LoRA)",
+  "description": "Like 18, but slower and better at things held in the hands: one shield instead of two, and a real grip.",
+  "nodes": 33
  },
  {
   "file": "SpriteKiln_19_text_to_animation.json",

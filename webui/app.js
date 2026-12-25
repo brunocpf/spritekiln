@@ -6,7 +6,7 @@ const GROUPS = [
   ["Create", ["01", "01b", "01c", "01d", "02", "03", "29", "30"]],
   ["Edit", ["04", "05", "14", "21"]],
   ["Directions", ["06", "07", "08"]],
-  ["Animate", ["10", "11", "19", "16", "09", "09b", "09c", "17", "18", "15"]],
+  ["Animate", ["10", "10b", "11", "19", "16", "09", "09b", "09c", "17", "18", "18b", "15"]],
   ["Tiles", ["12", "13", "30b", "20"]],
   ["HD 2D art", ["22", "23", "24", "25", "26"]],
   ["Rigging and lighting", ["27", "28", "28b"]],
@@ -28,6 +28,7 @@ const TOOLS = {
   "09b": ["Walk cycle from image", "Your character as a 4-direction walking sheet."],
   "09c": ["Walk, attack and hurt sheet", "Your character walking, attacking and getting hurt in 4 directions."],
   "10": ["Animate", "Pick an action or describe one, and the sprite performs it."],
+  "10b": ["Walk cycle", "Your side-view character walking, with clearer steps than the walk preset."],
   "11": ["Animate, seamless loop", "Animations that end exactly where they began."],
   "12": ["Seamless texture", "Pixel tiles that repeat without a seam."],
   "13": ["Autotile tileset", "Two terrains combined into 16-tile and 47-tile sets."],
@@ -36,6 +37,7 @@ const TOOLS = {
   "16": ["Animate, 8 directions", "One sprite, one action, animated facing every direction."],
   "17": ["Between two poses", "Fill in the frames between a first and a last pose."],
   "18": ["Equipment layer", "Gear for an existing animation, as a transparent layer that lines up."],
+  "18b": ["Equipment layer with Gear Fit", "Slower, but better at shields and weapons held in the hands."],
   "19": ["Animation from text", "Describe a character or effect and its motion. No sprite needed."],
   "20": ["Animated tile", "Water, lava or grass that moves and still tiles."],
   "21": ["Recolour and upscale", "Colour ramps, palette swaps, hue shifts and Scale2x."],
@@ -253,7 +255,8 @@ function describe(api) {
   if (classes.some(c => c.startsWith("PixelArt"))) models.push("Solstice 62M");
   const video = classes.some(c => c.startsWith("Wan"));
   const eta = noAI ? "~2 s" : video && classes.includes("SK_DirectionPrompts") ? "~40 min"
-    : video ? "~7–10 min" : "~15–120 s";
+    : video ? "~7–10 min"
+    : unets.includes("qwen") && classes.includes("SK_BatchToList") ? "~4–5 min per frame" : "~15–120 s";
   return { noAI, models, eta };
 }
 

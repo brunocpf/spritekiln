@@ -9,7 +9,7 @@ tilesets and normal maps, in pixel art or painted HD. Real 1-pixel-per-pixel PNG
 <sub>All made with SpriteKiln on a Mac. The fox (96×96), golem and forge (128×128) are the web app's sample ideas, drawn by
 workflow 01; the recolours and the moving light are workflows 21 and 28, which need no AI model.</sub>
 
-It is a node pack plus 37 ready-made workflows, with an optional browser app on top. It covers much of what hosted
+It is a node pack plus 39 ready-made workflows, with an optional browser app on top. It covers much of what hosted
 tools like Retro Diffusion and PixelLab do, with open-weight models and no credits or subscription. It is not
 affiliated with either.
 
@@ -45,7 +45,7 @@ python3 scripts/download_models.py --workflow 01          # text to sprite
 python3 scripts/download_models.py --workflow 04 05 06    # edit, change an area, rotate
 python3 scripts/download_models.py --workflow 10          # animate
 ```
-The animation workflows and 07 also need the [ComfyUI-GGUF](https://github.com/city96/ComfyUI-GGUF) node pack.
+The animation workflows, 07, 09c and 18b also need the [ComfyUI-GGUF](https://github.com/city96/ComfyUI-GGUF) node pack.
 
 | | |
 |---|---|
@@ -79,10 +79,12 @@ detach or switch sides.
 | 09 / 09b | 4-dir walk spritesheet from text / reference | klein base + 4-walk LoRA | RD "walking" / spritesheet presets |
 | 09c | **4-dir walk + attack + hurt sheet** from a reference (24 frames of 32×48) | Qwen-Image-Edit-2511 + walk + combat sheet LoRA | RD spritesheet presets |
 | 10 | Animate sprite (35 actions + custom free text) | Wan 2.2 I2V-14B + pixel-animate LoRA | RD Animation, PixelLab text animation |
+| 10b | **Walk cycle** from a side-view sprite | Wan 2.2 I2V-14B + pixel walk LoRA | clearer steps than 10's walk preset |
 | 11 | Animate, seamless loop / return-to-pose | Wan 2.2 14B first = last frame | RD Animation loops |
 | 16 | **8-direction animated spritesheet** | klein rotations + Wan 2.2 14B | PixelLab 8-dir animations |
 | 17 | Keyframe in-betweening / combos | Wan 2.2 14B first→last frame | PixelLab keyframe interpolation |
 | 18 | **Equipment layer (paper doll)** | FLUX.2 klein 4B per frame + layer diff | swappable weapons/armour on shared animations |
+| 18b | **Equipment layer with Gear Fit** | Qwen-Image-Edit-2511 + Gear Fit LoRA | slower than 18, better at shields and weapons held in the hands |
 | 12 | Seamless tile / texture | Z-Image + seamless patch | RD Tile "single tile / variations" |
 | 13 | Autotile tileset (wang16 + blob47) | Z-Image + SpriteKiln | RD Tile "tileset" |
 | 14 | Unfake / pixelize / palette swap (no AI) | — | RD palette tools, *unfake.js* |
@@ -230,6 +232,12 @@ part of the layer only where it is visible. Use separate front/back layers if yo
 18 twice with prompts like "only the cape". AI re-dressing can wobble between frames. Fix single frames by hand
 or rerun with another seed, and raise `tolerance` if body pixels leak into the layer.
 
+**18b, the Gear Fit version.** In our tests 18 drew two shields, or a sword floating beside the hand. 18b uses
+Qwen-Image-Edit-2511 with the Gear Fit LoRA, which puts one item where you ask ("held in the left hand"). It takes
+about 4-5 minutes per frame on a 48 GB Mac and needs most of its memory, so close other big apps first. Now and then
+it redraws the character in one frame, and that frame's layer then shows body parts: try another seed for it. The LoRA
+is a download by hand, and its licence asks you to credit "Spritely (spritely.studio)" when you publish the results.
+
 ---
 
 ## 2. Install
@@ -244,7 +252,7 @@ python3 scripts/download_models.py core        # images, edits, rotations, tiles
 python3 scripts/download_models.py anim        # animation (~36 GB)
 python3 scripts/download_models.py hq-rotate   # Qwen multi-angle rotations (~31 GB)
 python3 scripts/download_models.py parts       # rig parts + AI normal maps (~2.4 GB)
-python3 scripts/download_models.py styles      # optional style and sheet LoRAs (~1 GB)
+python3 scripts/download_models.py styles      # optional style, sheet and walk LoRAs (~1.2 GB)
 ```
 
 **`install.sh` (macOS / Linux)** suits a clone kept outside ComfyUI. It copies the node pack, the workflows and the
@@ -268,8 +276,10 @@ The image-only workflows also fit in less.
 | hq-rotate | Qwen-Image-Edit-2511 GGUF Q4_K_M, Qwen2.5-VL-7B TE (bf16), Qwen-Image VAE, fal Multiple-Angles LoRA, Lightning LoRA | 31 GB | Apache-2.0 |
 | parts | SAM3.1 (rig parts), MoGe-2 normals (HD normal maps) | 2.4 GB | Meta SAM license / MIT (MoGe) |
 | styles | [Tiny Treasures](https://huggingface.co/sunnygirl0106/tiny-treasures-pixel-klein4b) by sunnygirl0106, [walk + combat sheet](https://huggingface.co/svntax-dev/pixel_spritesheet_4walk_combat_32x48_v1) by svntax-dev | 0.6 GB | Apache-2.0 |
+| styles | [Wan 2.2 pixel walk](https://huggingface.co/theamusing/wan2.2_pixel_walk_lora) by theamusing, for 10b | 0.3 GB | MIT |
 | styles | [PC-98 Style](https://civitai.com/models/2182113) by kftiger, [Fantasy Game Assets](https://civitai.com/models/2376102) by NadaNadi | 0.3 GB | Civitai permissions: selling images is allowed; see each page for the rest |
 | styles (by hand) | [Commodore 64 style](https://civitai.com/models/304097?modelVersionId=2453503) by IntraModel, version *ZIT C64*, saved as `C64style_Z-Image_Turbo.safetensors` | 0.1 GB | Civitai permissions: selling images is allowed |
+| styles (by hand) | [Spritely Gear Fit](https://civitai.com/models/3010440?modelVersionId=3416358) by SpritelyStudio, for 18b | 1.2 GB | [Spritely Model License](https://spritely.studio/model-license): selling images is allowed; credit "Spritely (spritely.studio)" when you publish them; do not share the file or offer it as a service |
 | hd2d | [Anima Turbo](https://huggingface.co/circlestone-labs/Anima) by CircleStone Labs, with its text encoder | 5.4 GB | non-commercial model licence; the pictures may be used commercially |
 | hd2d (by hand) | [2DHD Pixel Art Octopath Style](https://civitai.com/models/1938784) by Estylon | 0.1 GB | Civitai permissions: no permission to sell images; no modified versions |
 
@@ -366,6 +376,7 @@ Wall-clock times from the test runs (models already on disk; the first run of a 
 | 08 Object 2×2 views (klein base, 20 steps CFG 5) | 4 views | 220–275 s |
 | 09 / 09b Walk spritesheet (klein base, 24 steps @512) | 128×128 sheet + 4 GIFs | 52 s / 74 s |
 | 10 / 11 Animate (Wan 2.2 14B Q4, 4 steps, 33 frames @640²) | 4–12-frame sheet + GIF | 500–640 s |
+| 10b Walk cycle (33 frames @640²) | 8-frame sheet + GIF | 550–750 s |
 | 12 Seamless tile | 32×32 tile | 10–48 s |
 | 13 Autotile tilesets (2 textures + wang16 + blob47) | 2 sheets | 14 s |
 | 14 / 15 / 21 no-AI tools | | ~2 s |
@@ -376,6 +387,7 @@ Wall-clock times from the test runs (models already on disk; the first run of a 
 | 20 Animated seamless tile | 8-frame tile + 3×3 check | 496 s |
 | 07 Rotate HQ (Qwen 2511 GGUF, 5 views) | 8-frame sheet | 525 s |
 | 18 Equipment layer (4 frames) | layer sheet + preview | 178 s |
+| 18b Equipment layer with Gear Fit (4 frames) | layer sheet + preview | 939 s |
 | 22 HD text → art | 768 px transparent PNG | 50 s |
 | 23 HD edit (2 refs) | 768 px | 93 s |
 | 24 HD rotate 8 directions | 8-view sheet | 217 s |
@@ -418,7 +430,7 @@ repository as a custom node, the model list and the web server's request checks.
 Retro Diffusion (https://github.com/Retro-Diffusion/api-examples), PixelLab (https://www.pixellab.ai/docs),
 Astropulse pixeldetector / ComfyUI-PixelArt-Detector, unfake.js / ComfyUI-PixelArt-Unfaker (ideas behind
 `auto_detect`), Z-Image (Tongyi-MAI), FLUX.2 klein (Black Forest Labs), Wan 2.2 (Alibaba), Qwen-Image-Edit-2511,
-LoRAs by tarn59, Limbicnation, svntax-dev, fal, styly-agents, lightx2v, kftiger, NadaNadi, sunnygirl0106, IntraModel and Estylon, Anima (CircleStone Labs), RD Flow 64 (Retro Diffusion), Solstice 62M (ThalisAI), BiRefNet, city96/ComfyUI-GGUF.
+LoRAs by tarn59, Limbicnation, svntax-dev, fal, styly-agents, lightx2v, kftiger, NadaNadi, sunnygirl0106, IntraModel, Estylon, SpritelyStudio and theamusing, Anima (CircleStone Labs), RD Flow 64 (Retro Diffusion), Solstice 62M (ThalisAI), BiRefNet, city96/ComfyUI-GGUF.
 
 ## 9. License
 SpriteKiln's code (node pack, workflows, scripts, web UI) is licensed under the **GNU GPL v3.0**, the same license as

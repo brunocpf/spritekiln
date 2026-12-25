@@ -32,5 +32,8 @@
  {"tier": "hd2d", "directory": "text_encoders", "name": "qwen_3_06b_base.safetensors", "url": "https://huggingface.co/circlestone-labs/Anima/resolve/main/split_files/text_encoders/qwen_3_06b_base.safetensors"},
  {"tier": "hd2d", "directory": "loras", "name": "octopath_traverl.safetensors", "url": "", "page": "https://civitai.com/models/1938784?modelVersionId=2993693"},
  {"tier": "styles", "directory": "loras", "name": "C64style_Z-Image_Turbo.safetensors", "url": "", "page": "https://civitai.com/models/304097?modelVersionId=2453503"},
+ {"tier": "styles", "directory": "loras", "name": "gear-fit-v1.safetensors", "url": "", "page": "https://civitai.com/models/3010440?modelVersionId=3416358"},
+ {"tier": "styles", "directory": "loras", "name": "spritekiln_wan22_pixel_walk_high.safetensors", "url": "https://huggingface.co/theamusing/wan2.2_pixel_walk_lora/resolve/main/pixel_walk_lora_v1_high_noise.safetensors"},
+ {"tier": "styles", "directory": "loras", "name": "spritekiln_wan22_pixel_walk_low.safetensors", "url": "https://huggingface.co/theamusing/wan2.2_pixel_walk_lora/resolve/main/pixel_walk_lora_v1_low_noise.safetensors"},
  {"tier": "solstice", "directory": "loras", "name": "solstice_tileset.safetensors", "url": "https://huggingface.co/ThalisAI/solstice-tileset-lora/resolve/main/tileset.safetensors"}
 ]

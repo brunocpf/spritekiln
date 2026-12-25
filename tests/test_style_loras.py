@@ -216,7 +216,10 @@ def test_generated_sprites_keep_pale_parts_without_a_halo():
 def test_workflows_built_around_a_lora_list_it_for_download():
     for key, name in (("01b", "spritekiln_klein_base_tiny_treasures.safetensors"),
                       ("01c", "octopath_traverl.safetensors"), ("01d", "anima-turbo-v1.1.safetensors"),
-                      ("09c", "spritekiln_qwen_walk_combat_sheet.safetensors")):
+                      ("09c", "spritekiln_qwen_walk_combat_sheet.safetensors"),
+                      ("18b", "gear-fit-v1.safetensors"),
+                      ("10b", "spritekiln_wan22_pixel_walk_high.safetensors"),
+                      ("10b", "spritekiln_wan22_pixel_walk_low.safetensors")):
         models = dl.models_for_workflow(dl.find_workflow(key), dl.load_manifest())
         assert name in {m["name"] for m in models}, key
 
@@ -272,3 +275,15 @@ def test_rd_flow_example_caption_has_the_length_the_model_wants():
     assert 120 <= len(caption.split()) <= 200
     loader = next(n for n in api.values() if n["class_type"] == "RDFlow64Loader")
     assert loader["inputs"]["text_device"] == "cpu"  # on Apple GPUs the reader ignores the caption
+
+
+def test_gear_fit_uses_its_trained_sentence_and_the_size_that_keeps_the_character_in_place():
+    api = _api("18b_equipment_layer_gear_fit")
+    texts = [n["inputs"] for n in api.values() if n["class_type"] == "StringConcatenate"]
+    assert texts[0]["string_a"] == "Put the item from image 2 on the character in image 1:"
+    assert texts[1]["string_b"] == ". Keep the pose, facing and everything else the same."
+    # the text encode node scales pictures to 1024x1024: another canvas size moves the character out of line
+    canvas = next(n for n in api.values() if n["class_type"] == "SK_ToCanvas")
+    assert canvas["inputs"]["long_side"] == 1024
+    latent = next(n for n in api.values() if n["class_type"] == "KSampler")["inputs"]["latent_image"][0]
+    assert api[api[latent]["inputs"]["pixels"][0]] is canvas
