@@ -1,6 +1,6 @@
 [project]
 name = "spritekiln"
-description = "Local 2D game-art generation: pixel art and HD sprites, 8-direction rotations, animations, spritesheets, tilesets, rig parts and normal maps, with 30 ready-made workflows."
+description = "Local 2D game-art generation: pixel art and HD sprites, 8-direction rotations, animations, spritesheets, tilesets, rig parts and normal maps, with 40 ready-made workflows."
 version = "1.0.0"
 license = { file = "LICENSE" }
 requires-python = ">=3.9"

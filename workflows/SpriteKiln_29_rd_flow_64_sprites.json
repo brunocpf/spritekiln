@@ -13,7 +13,7 @@
    ],
    "size": [
     420,
-    540
+    560
    ],
    "flags": {},
    "order": 0,
@@ -25,7 +25,7 @@
    "inputs": [],
    "outputs": [],
    "widgets_values": [
-    "## RD Flow 64\nWrite **120–200 words** of plain description, in this order: what it is; each part from top to bottom with colour and place; pose; view and framing; background; outline, shading and main colours. Short prompts work much worse. The [prompting guide](https://github.com/Retro-Diffusion/rd-flow-64/blob/main/PROMPTING.md) has a text you can give any chatbot to write captions for you.\n\n**Needs** the node pack [rd-flow-64](https://github.com/Retro-Diffusion/rd-flow-64). It downloads the model (6.8 GB) on the first run.\n\n**On a Mac keep `text_device` on cpu.** On the Apple GPU the model misreads the caption. With an NVIDIA card, *auto* is faster.\n\n**Memory:** the model stays loaded until ComfyUI restarts. Restart before a large job.\n\n**Licence:** the model is for non-commercial use, but you may sell the pictures. They may not be used to train AI."
+    "## RD Flow 64\nWrite **120–200 words** of plain description, in this order: what it is; each part from top to bottom with colour and place; pose; view and framing; background; outline, shading and main colours. Short prompts work much worse. The [prompting guide](https://github.com/Retro-Diffusion/rd-flow-64/blob/main/PROMPTING.md) has a text you can give any chatbot to write captions for you.\n\n**Needs** the node pack [rd-flow-64](https://github.com/Retro-Diffusion/rd-flow-64) with its `requirements.txt` installed in ComfyUI's Python. It downloads the model (6.8 GB) on the first run.\n\n**On a Mac keep `text_device` on cpu.** On the Apple GPU the model misreads the caption. With an NVIDIA card, *auto* is faster.\n\n**Memory:** the model stays loaded until ComfyUI restarts. Restart before a large job.\n\n**Licence:** the model is for non-commercial use, but you may sell the pictures. They may not be used to train AI."
    ],
    "color": "#432",
    "bgcolor": "#653"
@@ -35,7 +35,7 @@
    "type": "PrimitiveStringMultiline",
    "pos": [
     20,
-    650
+    670
    ],
    "size": [
     360,
@@ -426,7 +426,7 @@
     0,
     0,
     460,
-    858
+    878
    ],
    "color": "#3f789e",
    "font_size": 24,

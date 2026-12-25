@@ -202,14 +202,16 @@ def bayer(n):
     return (m + 0.5) / (size * size) - 0.5
 
 
-def quantize(rgb, pal, dither="none", strength=1.0, alpha=None):
+def quantize(rgb, pal, dither="none", strength=1.0, alpha=None, hue_weight=1.0):
     """Map rgb (H,W,3) uint8 onto palette (K,3) uint8.
 
     Floyd-Steinberg skips transparent pixels (alpha < 0.5) and never pushes error into them.
-    Prefer Bayer for animations: its pattern is fixed in screen space, so it does not shimmer."""
-    lab_pal = srgb_to_oklab(pal)
+    Prefer Bayer for animations: its pattern is fixed in screen space, so it does not shimmer.
+    hue_weight > 1 prefers the right hue over the right brightness: with few fixed colours, gray stays gray."""
+    weight = np.array([1.0, hue_weight, hue_weight], np.float32)
+    lab_pal = srgb_to_oklab(pal) * weight
     if dither == "none" or strength <= 0:
-        return pal[nearest_index(srgb_to_oklab(rgb), lab_pal)]
+        return pal[nearest_index(srgb_to_oklab(rgb) * weight, lab_pal)]
     if dither.startswith("bayer"):
         n = int(dither.split("-")[1])
         m = bayer(n)
@@ -218,7 +220,7 @@ def quantize(rgb, pal, dither="none", strength=1.0, alpha=None):
         # spread ~ typical distance between palette colors
         spread = 255.0 / max(2.0, np.cbrt(len(pal))) * strength
         shifted = np.clip(rgb.astype(np.float32) + tile[..., None] * spread, 0, 255)
-        return pal[nearest_index(srgb_to_oklab(shifted), lab_pal)]
+        return pal[nearest_index(srgb_to_oklab(shifted) * weight, lab_pal)]
     # floyd-steinberg (serpentine) in sRGB space
     h, w = rgb.shape[:2]
     buf = rgb.astype(np.float32).copy()
@@ -232,7 +234,7 @@ def quantize(rgb, pal, dither="none", strength=1.0, alpha=None):
             if not opaque[y, x]:
                 continue
             old = np.clip(buf[y, x], 0, 255)
-            i = int(((srgb_to_oklab(old)[None] - lab_pal) ** 2).sum(-1).argmin())
+            i = int(((srgb_to_oklab(old)[None] * weight - lab_pal) ** 2).sum(-1).argmin())
             out[y, x] = pal[i]
             err = (old - palf[i]) * strength
             for yy, xx, wgt in ((y, x + d, 7), (y + 1, x - d, 3), (y + 1, x, 5), (y + 1, x + d, 1)):
@@ -680,8 +682,9 @@ def refine_background(rgb, fg_mask=None, tolerance=0.08, hole_frac=0.01, fringe=
             sizes = ndimage.sum(near & fg, lbl, range(1, n + 1))
             hole = sizes >= hole_frac * char_area
             if fg_mask is not None:
-                # white fur, paper or snow is a slightly different white; a real gap has exactly the backdrop's colour
-                same = max(0.012, 2 * float(np.median(dist[~fg])) if (~fg).any() else 0)
+                # white fur, paper or snow is a slightly different white; a real gap has the backdrop's colour, or
+                # nearly so when a little shade falls in it
+                same = max(0.028, 2 * float(np.median(dist[~fg])) if (~fg).any() else 0)
                 inside = ndimage.mean(fg_mask, lbl, range(1, n + 1)) >= 0.5
                 hole &= ~inside | (ndimage.median(dist, lbl, range(1, n + 1)) <= same)
             fg &= ~np.isin(lbl, np.where(hole)[0] + 1)
@@ -689,7 +692,9 @@ def refine_background(rgb, fg_mask=None, tolerance=0.08, hole_frac=0.01, fringe=
         fg &= fg_mask >= 0.5
     if fringe:
         edge = fg & ~ndimage.binary_erosion(fg, iterations=fringe)
-        fg &= ~(edge & (dist <= max(0.2, tolerance * 2.5)))    # a gentle tolerance still leaves no halo
+        # on a full-size render a gentle tolerance still must not leave a halo; on a small sprite, 3 px is a limb
+        floor = 0.2 if min(H, W) > 128 else 0
+        fg &= ~(edge & (dist <= max(floor, tolerance * 2.5)))
     if shadow and fg.any():
         # ground shadow: a backdrop-tinted grey patch in the bottom band of the silhouette, touching the
         # background. Grey boots, stone feet and steel greaves match that too, so it must also look cast on the

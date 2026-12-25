@@ -13,7 +13,7 @@
    ],
    "size": [
     420,
-    280
+    300
    ],
    "flags": {},
    "order": 0,
@@ -25,7 +25,7 @@
    "inputs": [],
    "outputs": [],
    "widgets_values": [
-    "## Solstice 32×32\nName one object with its colours and a detail or two. It draws straight on the pixel grid, so there is no grid to fix. Only the colours are reduced, because it draws hundreds of nearly equal ones.\n\n**Needs** the node pack [comfyui-pixel-art-nodes](https://github.com/thalismind/comfyui-pixel-art-nodes). It downloads the models (about 0.8 GB) on the first run. Solstice 62M is Apache-2.0; its text encoder comes under Google's Gemma terms."
+    "## Solstice 32×32\nName one object with its colours and a detail or two. It draws straight on the pixel grid, so there is no grid to fix. Only the colours are reduced, because it draws hundreds of nearly equal ones.\n\n**Needs** the node pack [comfyui-pixel-art-nodes](https://github.com/thalismind/comfyui-pixel-art-nodes) with its `requirements.txt` installed in ComfyUI's Python. It downloads the models (about 0.8 GB) on the first run. Solstice 62M is Apache-2.0; its text encoder comes under Google's Gemma terms."
    ],
    "color": "#432",
    "bgcolor": "#653"
@@ -35,7 +35,7 @@
    "type": "PrimitiveStringMultiline",
    "pos": [
     20,
-    390
+    410
    ],
    "size": [
     360,
@@ -486,6 +486,11 @@
      "widget": {
       "name": "hex_palette"
      }
+    },
+    {
+     "name": "style_palette",
+     "type": "STRING",
+     "link": null
     }
    ],
    "outputs": [
@@ -665,7 +670,7 @@
     0,
     0,
     460,
-    598
+    618
    ],
    "color": "#3f789e",
    "font_size": 24,

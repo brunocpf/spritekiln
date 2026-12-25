@@ -180,6 +180,22 @@ def test_refine_background_keeps_white_fur_but_cuts_real_gaps():
     assert not a[125:165, 90:110].any(), "the gap between the legs was kept"
 
 
+def test_refine_background_cuts_a_lightly_shaded_gap():
+    img = np.full((200, 200, 3), 255, np.uint8)
+    img[20:180, 50:150] = (200, 90, 30)
+    img[120:170, 85:115] = 249                   # a gap closed at the bottom, a little darker than the backdrop
+    mask = np.zeros((200, 200), np.float32)
+    mask[20:180, 50:150] = 1
+    a = core.refine_background(img, mask, 0.05, shadow=False) > 0
+    assert not a[125:165, 90:110].any() and a[60, 100]
+
+
+def test_refine_background_leaves_small_pale_sprites_whole():
+    img = np.full((64, 64, 3), 255, np.uint8)
+    img[10:54, 20:44] = (200, 200, 205)
+    assert core.refine_background(img, None, 0.06, shadow=False).sum() == 44 * 24
+
+
 def test_refine_background_keeps_teeth_when_mask_says_foreground():
     img = np.full((400, 400, 3), 255, np.uint8)
     img[40:380, 100:300] = (230, 170, 120)                 # character

@@ -39,7 +39,7 @@
    ],
    "size": [
     360,
-    632
+    654
    ],
    "flags": {},
    "order": 1,
@@ -205,6 +205,12 @@
      "type": "INT",
      "links": [],
      "slot_index": 10
+    },
+    {
+     "name": "palette",
+     "type": "STRING",
+     "links": [],
+     "slot_index": 11
     }
    ],
    "widgets_values": [
@@ -293,14 +299,7 @@
    "order": 3,
    "mode": 0,
    "properties": {
-    "Node name for S&R": "SK_StyleLora",
-    "models": [
-     {
-      "name": "octopath_traverl.safetensors",
-      "url": "",
-      "directory": "loras"
-     }
-    ]
+    "Node name for S&R": "SK_StyleLora"
    },
    "title": "Style LoRA (from the preset)",
    "inputs": [
@@ -927,7 +926,7 @@
     0,
     0,
     460,
-    1112
+    1134
    ],
    "color": "#3f789e",
    "font_size": 24,

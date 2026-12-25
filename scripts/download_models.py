@@ -44,6 +44,19 @@ def find_workflow(key):
     raise SystemExit("unknown workflow %r; choose from:\n  %s" % (key, "\n  ".join(workflow_ids())))
 
 
+# node packs that download their own models on the first run: node name prefix -> (pack, size, page)
+SELF_DOWNLOADING = {
+    "RDFlow64": ("rd-flow-64", "6.8 GB", "https://github.com/Retro-Diffusion/rd-flow-64"),
+    "PixelArt": ("comfyui-pixel-art-nodes", "about 0.8 GB", "https://github.com/thalismind/comfyui-pixel-art-nodes"),
+}
+
+
+def pack_for_workflow(wid):
+    with open(os.path.join(API_DIR, wid + ".api.json"), encoding="utf-8") as f:
+        classes = [node["class_type"] for node in json.load(f).values()]
+    return next((pack for prefix, pack in SELF_DOWNLOADING.items() if any(c.startswith(prefix) for c in classes)), None)
+
+
 def models_for_workflow(wid, manifest):
     with open(os.path.join(API_DIR, wid + ".api.json"), encoding="utf-8") as f:
         used = {v for node in json.load(f).values() for v in node["inputs"].values() if isinstance(v, str)}
@@ -189,7 +202,10 @@ def main(argv=None):
     for key in a.workflow:
         wid = find_workflow(key)
         names = {m["name"] for m in models_for_workflow(wid, manifest)}
-        if not names:
+        pack = pack_for_workflow(wid)
+        if pack:
+            print("%s needs the node pack %s, which downloads its own models (%s) on the first run: %s" % ((wid,) + pack))
+        elif not names:
             print("%s needs no models: it runs as is." % wid)
         wanted |= names
     models = [m for m in manifest if m["name"] in wanted]

@@ -5,6 +5,7 @@ import numpy as np
 import torch
 
 from . import sk_core as core
+from .palettes import BUILTIN
 from .style_loras import style_lora
 
 CAT = "SpriteKiln/generate"
@@ -56,6 +57,9 @@ STYLES = {
     "raw prompt": ("{subject}", 64, 64, 32, False, 0.8),
 }
 
+# Machines whose colours were fixed in hardware: these styles use that palette instead of colours picked from the picture
+STYLE_PALETTES = {"Commodore 64 (16 colours)": "Commodore 64"}
+
 TRIGGERS = {
     "z_image (pixel LoRA)": "Pixel art style. ",
     "flux2 klein (pixel LoRA)": "pixel art sprite, ",
@@ -98,9 +102,10 @@ class SK_StylePreset:
                              "Split Sprite Row after the pixel steps. art_width is still one sprite." % ROW_MAX}),
         }}
 
-    RETURN_TYPES = ("STRING", "STRING", "INT", "INT", "INT", "INT", "INT", "BOOLEAN", "FLOAT", "STRING", "INT")
+    RETURN_TYPES = ("STRING", "STRING", "INT", "INT", "INT", "INT", "INT", "BOOLEAN", "FLOAT", "STRING", "INT",
+                    "STRING")
     RETURN_NAMES = ("prompt", "negative", "art_width", "art_height", "gen_width", "gen_height", "colors", "transparent",
-                    "lora_strength", "style_lora", "sprite_width")
+                    "lora_strength", "style_lora", "sprite_width", "palette")
     FUNCTION = "run"
     CATEGORY = CAT
 
@@ -133,7 +138,8 @@ class SK_StylePreset:
         negative = ("blurry, smooth gradients, anti-aliasing, jpeg artifacts, photo, 3d render, realistic, "
                     "noise, text, watermark, signature, frame, cropped")
         gw, gh = _gen_size(w, h, long_side)
-        return prompt, negative, w, h, gw, gh, c, transparent, float(lora), own["file"] if own else "", sprite_width
+        return prompt, negative, w, h, gw, gh, c, transparent, float(lora), own["file"] if own else "", \
+            sprite_width, BUILTIN.get(STYLE_PALETTES.get(style), "")
 
 
 # Image models draw about 100 art pixels across whatever the canvas size, so one 32-48 px sprite per picture gets

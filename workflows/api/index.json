@@ -150,6 +150,12 @@
   "nodes": 33
  },
  {
+  "file": "SpriteKiln_18c_equipment_layer_sheet.json",
+  "title": "Equipment Layer for a Whole Animation (Gear Fit Sheet)",
+  "description": "Dresses eight frames at once with Qwen edit + the Gear Fit Sheet LoRA: much faster than 18b, for whole animations.",
+  "nodes": 33
+ },
+ {
   "file": "SpriteKiln_19_text_to_animation.json",
   "title": "Text → Animation / VFX (no sprite needed)",
   "description": "Describe a character, creature, prop or effect and its motion: Z-Image draws frame 1, Wan 2.2 animates it.",

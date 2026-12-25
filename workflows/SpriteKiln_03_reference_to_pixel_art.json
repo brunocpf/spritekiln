@@ -2,7 +2,7 @@
  "id": "spritekiln-03_reference_to_pixel_art",
  "revision": 0,
  "last_node_id": 33,
- "last_link_id": 47,
+ "last_link_id": 48,
  "nodes": [
   {
    "id": 1,
@@ -39,7 +39,7 @@
    ],
    "size": [
     360,
-    632
+    654
    ],
    "flags": {},
    "order": 1,
@@ -214,6 +214,14 @@
      "type": "INT",
      "links": [],
      "slot_index": 10
+    },
+    {
+     "name": "palette",
+     "type": "STRING",
+     "links": [
+      46
+     ],
+     "slot_index": 11
     }
    ],
    "widgets_values": [
@@ -234,7 +242,7 @@
    "type": "UNETLoader",
    "pos": [
     20,
-    1162
+    1184
    ],
    "size": [
     320,
@@ -292,7 +300,7 @@
    "type": "LoraLoaderModelOnly",
    "pos": [
     390,
-    1162
+    1184
    ],
    "size": [
     320,
@@ -355,7 +363,7 @@
    "type": "CLIPLoader",
    "pos": [
     20,
-    1316
+    1338
    ],
    "size": [
     320,
@@ -421,7 +429,7 @@
    "type": "VAELoader",
    "pos": [
     20,
-    1496
+    1518
    ],
    "size": [
     320,
@@ -471,7 +479,7 @@
    "type": "LoadImage",
    "pos": [
     20,
-    2420
+    2442
    ],
    "size": [
     320,
@@ -520,7 +528,7 @@
    "type": "LoadImage",
    "pos": [
     20,
-    2870
+    2892
    ],
    "size": [
     320,
@@ -569,7 +577,7 @@
    "type": "ImageScaleToTotalPixels",
    "pos": [
     390,
-    2420
+    2442
    ],
    "size": [
     320,
@@ -633,7 +641,7 @@
    "type": "VAEEncode",
    "pos": [
     760,
-    2420
+    2442
    ],
    "size": [
     320,
@@ -675,7 +683,7 @@
    "type": "ImageScaleToTotalPixels",
    "pos": [
     390,
-    2600
+    2622
    ],
    "size": [
     320,
@@ -740,7 +748,7 @@
    "type": "VAEEncode",
    "pos": [
     760,
-    2544
+    2566
    ],
    "size": [
     320,
@@ -783,7 +791,7 @@
    "type": "CLIPTextEncode",
    "pos": [
     390,
-    1316
+    1338
    ],
    "size": [
     360,
@@ -831,7 +839,7 @@
    "type": "ConditioningZeroOut",
    "pos": [
     800,
-    1162
+    1184
    ],
    "size": [
     320,
@@ -867,7 +875,7 @@
    "type": "ReferenceLatent",
    "pos": [
     800,
-    1264
+    1286
    ],
    "size": [
     320,
@@ -908,7 +916,7 @@
    "type": "ReferenceLatent",
    "pos": [
     1170,
-    1162
+    1184
    ],
    "size": [
     320,
@@ -949,7 +957,7 @@
    "type": "ReferenceLatent",
    "pos": [
     1170,
-    1286
+    1308
    ],
    "size": [
     320,
@@ -990,7 +998,7 @@
    "type": "ReferenceLatent",
    "pos": [
     1540,
-    1162
+    1184
    ],
    "size": [
     320,
@@ -1031,7 +1039,7 @@
    "type": "RandomNoise",
    "pos": [
     20,
-    1624
+    1646
    ],
    "size": [
     320,
@@ -1073,7 +1081,7 @@
    "type": "CFGGuider",
    "pos": [
     1910,
-    1162
+    1184
    ],
    "size": [
     320,
@@ -1129,7 +1137,7 @@
    "type": "KSamplerSelect",
    "pos": [
     20,
-    1752
+    1774
    ],
    "size": [
     320,
@@ -1170,7 +1178,7 @@
    "type": "Flux2Scheduler",
    "pos": [
     20,
-    1880
+    1902
    ],
    "size": [
     320,
@@ -1229,7 +1237,7 @@
    "type": "EmptyFlux2LatentImage",
    "pos": [
     20,
-    2060
+    2082
    ],
    "size": [
     320,
@@ -1288,7 +1296,7 @@
    "type": "SamplerCustomAdvanced",
    "pos": [
     2280,
-    1162
+    1184
    ],
    "size": [
     320,
@@ -1350,7 +1358,7 @@
    "type": "VAEDecode",
    "pos": [
     2650,
-    1162
+    1184
    ],
    "size": [
     320,
@@ -1393,7 +1401,7 @@
    "type": "PreviewImage",
    "pos": [
     3020,
-    1162
+    1184
    ],
    "size": [
     320,
@@ -1428,7 +1436,7 @@
    "type": "LoadBackgroundRemovalModel",
    "pos": [
     1200,
-    2420
+    2442
    ],
    "size": [
     320,
@@ -1476,7 +1484,7 @@
    "type": "RemoveBackground",
    "pos": [
     1570,
-    2420
+    2442
    ],
    "size": [
     320,
@@ -1517,7 +1525,7 @@
    "type": "SK_BackgroundRemove",
    "pos": [
     1940,
-    2420
+    2442
    ],
    "size": [
     320,
@@ -1610,7 +1618,7 @@
    "type": "SK_PixelPerfect",
    "pos": [
     2310,
-    2420
+    2442
    ],
    "size": [
     320,
@@ -1728,7 +1736,7 @@
    "type": "SK_Palette",
    "pos": [
     2680,
-    2420
+    2442
    ],
    "size": [
     320,
@@ -1806,6 +1814,11 @@
      "widget": {
       "name": "hex_palette"
      }
+    },
+    {
+     "name": "style_palette",
+     "type": "STRING",
+     "link": 46
     }
    ],
    "outputs": [
@@ -1813,7 +1826,7 @@
      "name": "image",
      "type": "IMAGE",
      "links": [
-      46
+      47
      ],
      "slot_index": 0
     },
@@ -1845,7 +1858,7 @@
    "type": "SK_Cleanup",
    "pos": [
     3050,
-    2420
+    2442
    ],
    "size": [
     320,
@@ -1861,7 +1874,7 @@
     {
      "name": "image",
      "type": "IMAGE",
-     "link": 46
+     "link": 47
     },
     {
      "name": "speck_size",
@@ -1917,7 +1930,7 @@
      "name": "IMAGE",
      "type": "IMAGE",
      "links": [
-      47
+      48
      ],
      "slot_index": 0
     }
@@ -1936,7 +1949,7 @@
    "type": "SK_SavePixelArt",
    "pos": [
     20,
-    3500
+    3522
    ],
    "size": [
     320,
@@ -1952,7 +1965,7 @@
     {
      "name": "images",
      "type": "IMAGE",
-     "link": 47
+     "link": 48
     },
     {
      "name": "filename_prefix",
@@ -2373,6 +2386,14 @@
   ],
   [
    46,
+   2,
+   11,
+   31,
+   9,
+   "STRING"
+  ],
+  [
+   47,
    31,
    0,
    32,
@@ -2380,7 +2401,7 @@
    "IMAGE"
   ],
   [
-   47,
+   48,
    32,
    0,
    33,
@@ -2396,7 +2417,7 @@
     0,
     0,
     460,
-    972
+    994
    ],
    "color": "#3f789e",
    "font_size": 24,
@@ -2407,7 +2428,7 @@
    "title": "3 · Generate (klein 4B + pixel LoRA)",
    "bounding": [
     0,
-    1092,
+    1114,
     3360,
     1138
    ],
@@ -2420,7 +2441,7 @@
    "title": "2 · Reference images",
    "bounding": [
     0,
-    2350,
+    2372,
     1100,
     960
    ],
@@ -2433,7 +2454,7 @@
    "title": "4 · Pixel-perfect",
    "bounding": [
     1180,
-    2350,
+    2372,
     2210,
     388
    ],
@@ -2446,7 +2467,7 @@
    "title": "5 · Save",
    "bounding": [
     0,
-    3430,
+    3452,
     360,
     614
    ],

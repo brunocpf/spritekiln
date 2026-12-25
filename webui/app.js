@@ -6,7 +6,7 @@ const GROUPS = [
   ["Create", ["01", "01b", "01c", "01d", "02", "03", "29", "30"]],
   ["Edit", ["04", "05", "14", "21"]],
   ["Directions", ["06", "07", "08"]],
-  ["Animate", ["10", "10b", "11", "19", "16", "09", "09b", "09c", "17", "18", "18b", "15"]],
+  ["Animate", ["10", "10b", "11", "19", "16", "09", "09b", "09c", "17", "18", "18b", "18c", "15"]],
   ["Tiles", ["12", "13", "30b", "20"]],
   ["HD 2D art", ["22", "23", "24", "25", "26"]],
   ["Rigging and lighting", ["27", "28", "28b"]],
@@ -37,7 +37,8 @@ const TOOLS = {
   "16": ["Animate, 8 directions", "One sprite, one action, animated facing every direction."],
   "17": ["Between two poses", "Fill in the frames between a first and a last pose."],
   "18": ["Equipment layer", "Gear for an existing animation, as a transparent layer that lines up."],
-  "18b": ["Equipment layer with Gear Fit", "Slower, but better at shields and weapons held in the hands."],
+  "18b": ["Equipment layer with Gear Fit", "Slower, but better at things held in the hands. For single frames."],
+  "18c": ["Equipment for a whole animation", "Adds an item to eight frames at once, as a transparent layer."],
   "19": ["Animation from text", "Describe a character or effect and its motion. No sprite needed."],
   "20": ["Animated tile", "Water, lava or grass that moves and still tiles."],
   "21": ["Recolour and upscale", "Colour ramps, palette swaps, hue shifts and Scale2x."],
@@ -186,9 +187,10 @@ const state = {
   queueRemaining: null,
   activeDrop: null,
 };
-const objInfo = {};
+const objInfo = {}, LORA_LIST = "LoraLoaderModelOnly";
 
 async function loadObjInfo(classes, force = []) {
+  if (classes.includes("SK_StyleLora")) classes = [...classes, LORA_LIST];
   // null = ComfyUI does not have this node; a failed request is not cached, so it is asked again later
   const fetchInfo = async c => { try { return (await getJSON("/object_info/" + encodeURIComponent(c)))[c] || null; } catch { return undefined; } };
   await Promise.all([...new Set(classes)].filter(c => !(c in objInfo) || force.includes(c)).map(async c => {
@@ -256,6 +258,7 @@ function describe(api) {
   const video = classes.some(c => c.startsWith("Wan"));
   const eta = noAI ? "~2 s" : video && classes.includes("SK_DirectionPrompts") ? "~40 min"
     : video ? "~7–10 min"
+    : classes.includes("SK_FramesToGrid") ? "~3–6 min per 8 frames"
     : unets.includes("qwen") && classes.includes("SK_BatchToList") ? "~4–5 min per frame" : "~15–120 s";
   return { noAI, models, eta };
 }
@@ -1393,6 +1396,11 @@ function missingFor(api) {
     if (objInfo[n.class_type] === null) { nodes.add(n.class_type); continue; }
     for (const [k, v] of Object.entries(n.inputs)) {
       if (typeof v !== "string" || !MODEL_FILE.test(v)) continue;
+      if (canon(n.class_type) === "SK_StyleLora") {      // a text field; the node finds the file in any subfolder
+        const loras = normSpec(inputSpec(LORA_LIST, "lora_name"), v).options;
+        if (loras && !loras.some(o => String(o).split(/[\\/]/).pop() === v)) models.add(v);
+        continue;
+      }
       const spec = normSpec(inputSpec(n.class_type, k), v);
       if (spec.type === "COMBO" && !spec.options.some(o => String(o).replaceAll("\\", "/") === v)) models.add(v);
     }
@@ -1412,8 +1420,8 @@ function requirements(api) {
     kids.push(el("b", { text: "Missing ComfyUI nodes" }),
       sk ? el("p", { text: "The SpriteKiln nodes are not loaded. Put this repository in ComfyUI/custom_nodes and restart ComfyUI." }) : null,
       gguf ? el("p", { text: "This tool needs the ComfyUI-GGUF node pack (install it with ComfyUI-Manager), then a ComfyUI restart." }) : null,
-      rd ? el("p", { text: "This tool needs the rd-flow-64 node pack: github.com/Retro-Diffusion/rd-flow-64. Put it in ComfyUI/custom_nodes and restart ComfyUI." }) : null,
-      sol ? el("p", { text: "This tool needs the comfyui-pixel-art-nodes pack: github.com/thalismind/comfyui-pixel-art-nodes. Put it in ComfyUI/custom_nodes and restart ComfyUI." }) : null,
+      rd ? el("p", { text: "This tool needs the rd-flow-64 node pack: github.com/Retro-Diffusion/rd-flow-64. Put it in ComfyUI/custom_nodes, install its requirements.txt with ComfyUI's Python and restart ComfyUI." }) : null,
+      sol ? el("p", { text: "This tool needs the comfyui-pixel-art-nodes pack: github.com/thalismind/comfyui-pixel-art-nodes. Put it in ComfyUI/custom_nodes, install its requirements.txt with ComfyUI's Python and restart ComfyUI." }) : null,
       other.length ? el("p", { text: `Update ComfyUI: ${other.join(", ")} not available in this version.` }) : null);
   }
   if (models.length) {
@@ -1429,7 +1437,7 @@ async function refreshObjInfo() {
   const w = state.wf;
   if (!w) return;
   const classes = [...new Set([...Object.values(w.api).map(n => n.class_type), "LoadImage"])];
-  await loadObjInfo(classes, classes);
+  await loadObjInfo(classes, [...classes, LORA_LIST]);
   const values = {};
   for (const x of w.widgets) values[x.key] = x.get();
   renderForm({ values, seed: w.seed.get(), seedRandom: w.seed.random(), fps: w.fps?.get() });

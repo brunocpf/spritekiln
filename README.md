@@ -9,7 +9,7 @@ tilesets and normal maps, in pixel art or painted HD. Real 1-pixel-per-pixel PNG
 <sub>All made with SpriteKiln on a Mac. The fox (96×96), golem and forge (128×128) are the web app's sample ideas, drawn by
 workflow 01; the recolours and the moving light are workflows 21 and 28, which need no AI model.</sub>
 
-It is a node pack plus 39 ready-made workflows, with an optional browser app on top. It covers much of what hosted
+It is a node pack plus 40 ready-made workflows, with an optional browser app on top. It covers much of what hosted
 tools like Retro Diffusion and PixelLab do, with open-weight models and no credits or subscription. It is not
 affiliated with either.
 
@@ -45,7 +45,7 @@ python3 scripts/download_models.py --workflow 01          # text to sprite
 python3 scripts/download_models.py --workflow 04 05 06    # edit, change an area, rotate
 python3 scripts/download_models.py --workflow 10          # animate
 ```
-The animation workflows, 07, 09c and 18b also need the [ComfyUI-GGUF](https://github.com/city96/ComfyUI-GGUF) node pack.
+The animation workflows, 07, 09c, 18b and 18c also need the [ComfyUI-GGUF](https://github.com/city96/ComfyUI-GGUF) node pack.
 
 | | |
 |---|---|
@@ -84,7 +84,8 @@ detach or switch sides.
 | 16 | **8-direction animated spritesheet** | klein rotations + Wan 2.2 14B | PixelLab 8-dir animations |
 | 17 | Keyframe in-betweening / combos | Wan 2.2 14B first→last frame | PixelLab keyframe interpolation |
 | 18 | **Equipment layer (paper doll)** | FLUX.2 klein 4B per frame + layer diff | swappable weapons/armour on shared animations |
-| 18b | **Equipment layer with Gear Fit** | Qwen-Image-Edit-2511 + Gear Fit LoRA | slower than 18, better at shields and weapons held in the hands |
+| 18b | **Equipment layer with Gear Fit** | Qwen-Image-Edit-2511 + Gear Fit LoRA | slower than 18, better at things held in the hands; for single frames |
+| 18c | **Equipment layer for a whole animation** | Qwen-Image-Edit-2511 + Gear Fit Sheet LoRA | eight frames at once, much faster than 18b |
 | 12 | Seamless tile / texture | Z-Image + seamless patch | RD Tile "single tile / variations" |
 | 13 | Autotile tileset (wang16 + blob47) | Z-Image + SpriteKiln | RD Tile "tileset" |
 | 14 | Unfake / pixelize / palette swap (no AI) | — | RD palette tools, *unfake.js* |
@@ -104,9 +105,10 @@ detach or switch sides.
 | 30 | Solstice, native 32×32 sprites (optional node pack) | Solstice 62M | tiny items and characters in seconds |
 | 30b | Solstice corner tileset (optional node pack) | Solstice 62M + Tileset LoRA | 16 matching tiles from two material names |
 
-Every AI output goes through the same **pixel-perfect pipeline**: background removal, snapping to a true pixel
+Pixel-art output from the large models goes through the same **pixel-perfect pipeline**: background removal, snapping to a true pixel
 grid at the exact art size, palette reduction or palette lock, cleanup and optional outline. You get real
-1-pixel-per-pixel PNGs with transparency, not upscaled "fake" pixel art.
+1-pixel-per-pixel PNGs with transparency, not upscaled "fake" pixel art. (Not in 01d, which saves its scenes as drawn,
+the HD workflows, or the small models in 29, 30 and 30b, which already draw on the pixel grid.)
 
 ### HD painted / cartoon mode (workflows 22–27)
 Non-pixel 2D art, e.g. painted cartoon platformers, metroidvania hand-painted, cel-shaded anime, flat vector,
@@ -150,16 +152,19 @@ light, so you can check the result before it goes into the engine.
 Art size is free: every preset has a default, and you can set any `art_width/height` (16 px icons up to 256 px+
 bosses and backgrounds). The presets cover the eras and looks:
 **8-bit (NES)**, **PC-98 (16 colours)**, **16-bit (SNES/Mega Drive)**, **GBA (32-bit handheld)**, **32-bit (PS1/Saturn/arcade)**,
-**HD-2D character (Octopath-like)**, **HD-2D portrait**, **high-detail modern (indie)**, **arcade fighter (large
+**HD-2D character (Octopath-like)**, **HD-2D scene (Octopath-like)**, **HD-2D portrait**, **high-detail modern (indie)**, **arcade fighter (large
 sprite)**, **boss (large)**, plus characters, monsters, items, UI, VFX, textures, isometric, top-down, 1-bit, and more
 (41 in total). Each preset also sets the **pixel-LoRA strength**. Strong (1.0) forces chunky, low-res pixels. Weak
 (0.35–0.5) lets the model draw fine detail, which the large / high-detail styles use (32-bit, high-detail modern,
-arcade fighter, boss). The HD-2D presets use 0.6–0.8 and GBA uses 0.7. HD-2D here means the *sprites*. The 3D
+arcade fighter, boss). The HD-2D presets use 0.5–0.8 and GBA uses 0.7. HD-2D here means the *sprites*. The 3D
 dioramas, tilt-shift and lighting of HD-2D games belong to your engine.
 
-Four presets bring their own LoRA, an optional download (`python3 scripts/download_models.py styles`):
+Four presets bring their own LoRA, an optional download (`python3 scripts/download_models.py styles`; Commodore 64
+is a download by hand, and the script tells you from where):
 **PC-98 (16 colours)** and **Commodore 64 (16 colours)** in 01, **cute item (Tiny Treasures)** in 01b and **fantasy item (dark, detailed)** in 22. If the
 file is missing, the workflow stops and tells you where to get it.
+The Commodore 64 style also uses the machine's real 16 colours. For any others, set `source` on the *SK Palette* node to
+something other than `auto`.
 
 **HD-2D with the Octopath-style LoRA (01c, 01d).** These get much closer to the look than the plain HD-2D preset in 01.
 They need Anima Turbo (`python3 scripts/download_models.py --workflow 01c`) and one file you download by hand while logged
@@ -173,7 +178,8 @@ sprite per picture loses its face. In 01 and 01c the small character styles draw
 
 ### Optional small models (workflows 29, 30, 30b)
 These models draw straight on the pixel grid, so there is no grid to fix. SpriteKiln does not include them. Each
-needs its own node pack in `ComfyUI/custom_nodes` and downloads its model on the first run.
+needs its own node pack in `ComfyUI/custom_nodes`, with the pack's `requirements.txt` installed in ComfyUI's Python, and
+downloads its model on the first run.
 
 * **[RD Flow 64](https://github.com/Retro-Diffusion/rd-flow-64)** by Retro Diffusion (29): 64×64 sprites with real
   transparency. It wants captions of 120–200 words
@@ -238,6 +244,12 @@ about 4-5 minutes per frame on a 48 GB Mac and needs most of its memory, so clos
 it redraws the character in one frame, and that frame's layer then shows body parts: try another seed for it. The LoRA
 is a download by hand, and its licence asks you to credit "Spritely (spritely.studio)" when you publish the results.
 
+**18c, eight frames at once.** The Gear Fit Sheet LoRA dresses eight frames in one picture, in about 3-6 minutes, and
+keeps the character in place. Start here for a whole animation. Unusual poses (arms up, a wide run) sometimes miss the
+item or get two, and a character who already holds something can too: try another seed, or redo that frame with 18b.
+Leave empty space around the character for long items: in our 32 px test, sword tips were cut off at the edge of the
+frame. Same licence and credit as 18b.
+
 ---
 
 ## 2. Install
@@ -280,6 +292,7 @@ The image-only workflows also fit in less.
 | styles | [PC-98 Style](https://civitai.com/models/2182113) by kftiger, [Fantasy Game Assets](https://civitai.com/models/2376102) by NadaNadi | 0.3 GB | Civitai permissions: selling images is allowed; see each page for the rest |
 | styles (by hand) | [Commodore 64 style](https://civitai.com/models/304097?modelVersionId=2453503) by IntraModel, version *ZIT C64*, saved as `C64style_Z-Image_Turbo.safetensors` | 0.1 GB | Civitai permissions: selling images is allowed |
 | styles (by hand) | [Spritely Gear Fit](https://civitai.com/models/3010440?modelVersionId=3416358) by SpritelyStudio, for 18b | 1.2 GB | [Spritely Model License](https://spritely.studio/model-license): selling images is allowed; credit "Spritely (spritely.studio)" when you publish them; do not share the file or offer it as a service |
+| styles (by hand) | [Spritely Gear Fit Sheet](https://civitai.com/models/3010440?modelVersionId=3418096) by SpritelyStudio, for 18c | 1.2 GB | [Spritely Model License](https://spritely.studio/model-license): selling images is allowed; credit "Spritely (spritely.studio)" when you publish them; do not share the file or offer it as a service |
 | hd2d | [Anima Turbo](https://huggingface.co/circlestone-labs/Anima) by CircleStone Labs, with its text encoder | 5.4 GB | non-commercial model licence; the pictures may be used commercially |
 | hd2d (by hand) | [2DHD Pixel Art Octopath Style](https://civitai.com/models/1938784) by Estylon | 0.1 GB | Civitai permissions: no permission to sell images; no modified versions |
 
@@ -354,6 +367,7 @@ python3 scripts/sk_run.py 06_rotate_8_directions --list      # show editable nod
 | SK Seamless Tiling + SK Seamless VAE Decode | tileable output from any model incl. DiTs (latent rolling) |
 | SK Autotile Tileset | wang16 (2-corner / dual-grid) and blob47 sets + bitmask mapping |
 | SK Frames → Spritesheet / Spritesheet → Frames / Image List → Batch / Tile Preview / Scale Nearest | utilities |
+| SK Frames → Model Canvas / SK Model Canvas → Frames | several frames in one model picture, and back into frames that line up |
 | SK Extract Equipment Layer / SK Composite Layers / SK Batch → Image List | paper-doll gear layers aligned to a base animation |
 | SK HD Style Preset / SK HD Cutout / SK HD Art → Model Canvas | HD painted/cartoon presets, soft-edged decontaminated cutouts with shared crop + Lanczos resize, HD canvases for edit/video models |
 | SK Rig Part Prompts / SK Rig Part Cutout / SK Save Rig Parts | named parts → SAM3 prompts + completion prompts, aligned part layers, PNG + JSON export |
@@ -388,6 +402,7 @@ Wall-clock times from the test runs (models already on disk; the first run of a 
 | 07 Rotate HQ (Qwen 2511 GGUF, 5 views) | 8-frame sheet | 525 s |
 | 18 Equipment layer (4 frames) | layer sheet + preview | 178 s |
 | 18b Equipment layer with Gear Fit (4 frames) | layer sheet + preview | 939 s |
+| 18c Equipment layer, whole animation (8 frames) | layer sheet + preview | 175–340 s |
 | 22 HD text → art | 768 px transparent PNG | 50 s |
 | 23 HD edit (2 refs) | 768 px | 93 s |
 | 24 HD rotate 8 directions | 8-view sheet | 217 s |

@@ -2,7 +2,7 @@
  "id": "spritekiln-01b_text_to_cute_item",
  "revision": 0,
  "last_node_id": 23,
- "last_link_id": 34,
+ "last_link_id": 35,
  "nodes": [
   {
    "id": 1,
@@ -39,7 +39,7 @@
    ],
    "size": [
     360,
-    632
+    654
    ],
    "flags": {},
    "order": 1,
@@ -216,6 +216,14 @@
      "type": "INT",
      "links": [],
      "slot_index": 10
+    },
+    {
+     "name": "palette",
+     "type": "STRING",
+     "links": [
+      33
+     ],
+     "slot_index": 11
     }
    ],
    "widgets_values": [
@@ -1346,6 +1354,11 @@
      "widget": {
       "name": "hex_palette"
      }
+    },
+    {
+     "name": "style_palette",
+     "type": "STRING",
+     "link": 33
     }
    ],
    "outputs": [
@@ -1353,7 +1366,7 @@
      "name": "image",
      "type": "IMAGE",
      "links": [
-      33
+      34
      ],
      "slot_index": 0
     },
@@ -1401,7 +1414,7 @@
     {
      "name": "image",
      "type": "IMAGE",
-     "link": 33
+     "link": 34
     },
     {
      "name": "speck_size",
@@ -1457,7 +1470,7 @@
      "name": "IMAGE",
      "type": "IMAGE",
      "links": [
-      34
+      35
      ],
      "slot_index": 0
     }
@@ -1492,7 +1505,7 @@
     {
      "name": "images",
      "type": "IMAGE",
-     "link": 34
+     "link": 35
     },
     {
      "name": "filename_prefix",
@@ -1809,6 +1822,14 @@
   ],
   [
    33,
+   2,
+   11,
+   21,
+   9,
+   "STRING"
+  ],
+  [
+   34,
    21,
    0,
    22,
@@ -1816,7 +1837,7 @@
    "IMAGE"
   ],
   [
-   34,
+   35,
    22,
    0,
    23,
@@ -1832,7 +1853,7 @@
     0,
     0,
     460,
-    972
+    994
    ],
    "color": "#3f789e",
    "font_size": 24,

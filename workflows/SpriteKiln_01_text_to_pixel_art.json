@@ -2,7 +2,7 @@
  "id": "spritekiln-01_text_to_pixel_art",
  "revision": 0,
  "last_node_id": 22,
- "last_link_id": 32,
+ "last_link_id": 33,
  "nodes": [
   {
    "id": 1,
@@ -39,7 +39,7 @@
    ],
    "size": [
     360,
-    632
+    654
    ],
    "flags": {},
    "order": 1,
@@ -213,9 +213,17 @@
      "name": "sprite_width",
      "type": "INT",
      "links": [
-      30
+      31
      ],
      "slot_index": 10
+    },
+    {
+     "name": "palette",
+     "type": "STRING",
+     "links": [
+      28
+     ],
+     "slot_index": 11
     }
    ],
    "widgets_values": [
@@ -858,7 +866,7 @@
    "type": "LoadBackgroundRemovalModel",
    "pos": [
     20,
-    1302
+    1324
    ],
    "size": [
     320,
@@ -906,7 +914,7 @@
    "type": "RemoveBackground",
    "pos": [
     390,
-    1302
+    1324
    ],
    "size": [
     320,
@@ -947,7 +955,7 @@
    "type": "SK_BackgroundRemove",
    "pos": [
     760,
-    1302
+    1324
    ],
    "size": [
     320,
@@ -1040,7 +1048,7 @@
    "type": "SK_PixelPerfect",
    "pos": [
     1130,
-    1302
+    1324
    ],
    "size": [
     320,
@@ -1158,7 +1166,7 @@
    "type": "SK_Palette",
    "pos": [
     1500,
-    1302
+    1324
    ],
    "size": [
     320,
@@ -1236,6 +1244,11 @@
      "widget": {
       "name": "hex_palette"
      }
+    },
+    {
+     "name": "style_palette",
+     "type": "STRING",
+     "link": 28
     }
    ],
    "outputs": [
@@ -1243,7 +1256,7 @@
      "name": "image",
      "type": "IMAGE",
      "links": [
-      28
+      29
      ],
      "slot_index": 0
     },
@@ -1251,7 +1264,7 @@
      "name": "palette",
      "type": "IMAGE",
      "links": [
-      32
+      33
      ],
      "slot_index": 1
     },
@@ -1277,7 +1290,7 @@
    "type": "SK_Cleanup",
    "pos": [
     1870,
-    1302
+    1324
    ],
    "size": [
     320,
@@ -1293,7 +1306,7 @@
     {
      "name": "image",
      "type": "IMAGE",
-     "link": 28
+     "link": 29
     },
     {
      "name": "speck_size",
@@ -1349,7 +1362,7 @@
      "name": "IMAGE",
      "type": "IMAGE",
      "links": [
-      29
+      30
      ],
      "slot_index": 0
     }
@@ -1368,7 +1381,7 @@
    "type": "SK_SplitRow",
    "pos": [
     2240,
-    1302
+    1324
    ],
    "size": [
     320,
@@ -1385,12 +1398,12 @@
     {
      "name": "image",
      "type": "IMAGE",
-     "link": 29
+     "link": 30
     },
     {
      "name": "sprite_width",
      "type": "INT",
-     "link": 30,
+     "link": 31,
      "widget": {
       "name": "sprite_width"
      }
@@ -1401,7 +1414,7 @@
      "name": "sprites",
      "type": "IMAGE",
      "links": [
-      31
+      32
      ],
      "slot_index": 0
     }
@@ -1415,7 +1428,7 @@
    "type": "SK_SavePixelArt",
    "pos": [
     2680,
-    1302
+    1324
    ],
    "size": [
     320,
@@ -1431,7 +1444,7 @@
     {
      "name": "images",
      "type": "IMAGE",
-     "link": 31
+     "link": 32
     },
     {
      "name": "filename_prefix",
@@ -1493,7 +1506,7 @@
    "type": "PreviewImage",
    "pos": [
     2680,
-    1856
+    1878
    ],
    "size": [
     320,
@@ -1510,7 +1523,7 @@
     {
      "name": "images",
      "type": "IMAGE",
-     "link": 32
+     "link": 33
     }
    ],
    "outputs": [
@@ -1743,6 +1756,14 @@
   ],
   [
    28,
+   2,
+   11,
+   18,
+   9,
+   "STRING"
+  ],
+  [
+   29,
    18,
    0,
    19,
@@ -1750,7 +1771,7 @@
    "IMAGE"
   ],
   [
-   29,
+   30,
    19,
    0,
    20,
@@ -1758,7 +1779,7 @@
    "IMAGE"
   ],
   [
-   30,
+   31,
    2,
    10,
    20,
@@ -1766,7 +1787,7 @@
    "INT"
   ],
   [
-   31,
+   32,
    20,
    0,
    21,
@@ -1774,7 +1795,7 @@
    "IMAGE"
   ],
   [
-   32,
+   33,
    18,
    1,
    22,
@@ -1790,7 +1811,7 @@
     0,
     0,
     460,
-    1112
+    1134
    ],
    "color": "#3f789e",
    "font_size": 24,
@@ -1814,7 +1835,7 @@
    "title": "3 · Pixel-perfect",
    "bounding": [
     0,
-    1232,
+    1254,
     2580,
     388
    ],
@@ -1827,7 +1848,7 @@
    "title": "4 · Save",
    "bounding": [
     2660,
-    1232,
+    1254,
     360,
     1016
    ],

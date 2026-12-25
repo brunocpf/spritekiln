@@ -218,6 +218,7 @@ def test_workflows_built_around_a_lora_list_it_for_download():
                       ("01c", "octopath_traverl.safetensors"), ("01d", "anima-turbo-v1.1.safetensors"),
                       ("09c", "spritekiln_qwen_walk_combat_sheet.safetensors"),
                       ("18b", "gear-fit-v1.safetensors"),
+                      ("18c", "gear-fit-sheet-v1.safetensors"),
                       ("10b", "spritekiln_wan22_pixel_walk_high.safetensors"),
                       ("10b", "spritekiln_wan22_pixel_walk_low.safetensors")):
         models = dl.models_for_workflow(dl.find_workflow(key), dl.load_manifest())
@@ -231,19 +232,6 @@ def test_login_only_file_is_explained_not_failed():
         assert dl.download(model, d)
         assert not os.path.exists(os.path.join(d, "loras", "x.safetensors"))
     assert "https://example.com/x" in out.getvalue() and "log in" in out.getvalue()
-
-
-if __name__ == "__main__":
-    failed = 0
-    for name, fn in sorted(globals().items()):
-        if name.startswith("test_") and callable(fn):
-            try:
-                fn()
-                print("PASS", name)
-            except AssertionError as e:
-                failed += 1
-                print("FAIL", name, e)
-    sys.exit(1 if failed else 0)
 
 
 def _api(name):
@@ -287,3 +275,105 @@ def test_gear_fit_uses_its_trained_sentence_and_the_size_that_keeps_the_characte
     assert canvas["inputs"]["long_side"] == 1024
     latent = next(n for n in api.values() if n["class_type"] == "KSampler")["inputs"]["latent_image"][0]
     assert api[api[latent]["inputs"]["pixels"][0]] is canvas
+
+
+def test_commodore_64_style_uses_the_machines_own_palette():
+    import numpy as np
+    import torch
+    image = torch.rand(1, 32, 32, 3)
+    with pack({}) as p:
+        real = {tuple(c) for c in p.nodes_pixel.core.parse_hex_palette(p.nodes_gen.BUILTIN["Commodore 64"])}
+
+        def colours(style, source="auto", colors=16):
+            hexes = preset(p, style)[11]
+            out = p.nodes_pixel.SK_Palette().run(image, source, colors, "PICO-8", "none", 0.5, True, style_palette=hexes)[0]
+            return {tuple(c) for c in (out[0, ..., :3].numpy() * 255).round().astype(np.uint8).reshape(-1, 3)}
+        c64 = "Commodore 64 (16 colours)"
+        assert len(real) == 16 and colours(c64) <= real
+        assert len(colours(c64, colors=4)) <= 4 and colours(c64, colors=4) <= real
+        assert not colours("16-bit (SNES / Mega Drive)") <= real     # other styles still pick from the picture
+        assert not colours(c64, source="preset") <= real             # a palette chosen by hand wins
+        image = torch.full((1, 8, 8, 3), 186 / 255)
+        assert colours(c64) == {(0x95, 0x95, 0x95)}                  # gray stone stays gray, not yellow-green
+
+
+def test_frames_survive_the_trip_through_a_model_canvas():
+    import numpy as np
+    import torch
+    rng = np.random.default_rng(3)
+    frames = np.zeros((11, 24, 20, 4), np.float32)        # 11 frames: one full canvas and one with three
+    frames[:, 4:22, 5:16, :3] = rng.integers(0, 4, (11, 18, 11, 3)) * 85 / 255
+    frames[:, 4:22, 5:16, 3] = 1
+    base = torch.from_numpy(frames)
+    with pack({}) as p:
+        canvases, k, arts = p.nodes_sprite.SK_FramesToGrid().run(base, 4, 2, 1456, 720, "#ff00ff")
+        assert [tuple(c.shape) for c in canvases] == [(1, 720, 1456, 3)] * 2
+        back = [p.nodes_pixel.SK_PixelPerfect().run(c, "match_reference", 64, 64, k, "dominant", 256, reference=a, colors=256)[0]
+                for c, a in zip(canvases, arts)]
+        out = p.nodes_sprite.SK_GridToFrames().run(back, [base], [4], [2])[0]
+    assert out.shape[:3] == base.shape[:3]
+    solid = base[..., 3] > 0
+    assert torch.allclose(out[..., :3][solid], base[..., :3][solid], atol=2 / 255)
+
+
+def test_gear_fit_sheet_canvas_is_not_rescaled_by_the_text_encode_node():
+    api = _api("18c_equipment_layer_sheet")
+    texts = [n["inputs"] for n in api.values() if n["class_type"] == "StringConcatenate"]
+    assert texts[0]["string_a"].startswith("Put the item from image 2 on the character in every frame of the sprite sheet")
+    grid = next(n for n in api.values() if n["class_type"] == "SK_FramesToGrid")["inputs"]
+    w, h = grid["width"], grid["height"]
+    scale = (1024 * 1024 / (w * h)) ** 0.5      # what TextEncodeQwenImageEditPlus does to reference pictures
+    assert (round(w * scale / 8) * 8, round(h * scale / 8) * 8) == (w, h)
+    cut = next(n for n in api.values() if n["class_type"] == "SK_GridToFrames")["inputs"]
+    assert (cut["columns"], cut["rows"]) == (grid["columns"], grid["rows"]) == (4, 2)
+
+
+def test_layer_extract_drops_far_specks_but_keeps_a_slanted_blade():
+    import numpy as np
+    import torch
+    base = torch.zeros(1, 32, 32, 4)
+    worn = base.clone()
+    blade = [(28 - i, 4 + i) for i in range(10)]          # one pixel wide, connected only by corners
+    tip = [(17, 15), (16, 16)]                            # a gap of one pixel, then two loose pixels
+    speck = [(4, x) for x in range(20, 25)]
+    for y, x in blade + tip + speck:
+        worn[0, y, x] = 1
+    with pack({}) as p:
+        layer = p.nodes_sprite.SK_LayerExtract().run(base, worn, 0.07, 6, 0)[0]
+    kept = {(int(y), int(x)) for y, x in np.argwhere(layer[0, ..., 3].numpy() > 0)}
+    assert kept == set(blade + tip)
+
+
+def test_layer_extract_ignores_invisible_changes_near_black():
+    import torch
+    base = torch.zeros(1, 32, 32, 4)
+    base[0, 6, 8:20, 3] = 1                               # a black outline
+    worn = base.clone()
+    worn[0, 6, 8:20, :3] = torch.tensor([2, 1, 1]) / 255  # comes back from the model almost black
+    worn[0, 20:24, 10:14] = 1                             # the item
+    with pack({}) as p:
+        layer = p.nodes_sprite.SK_LayerExtract().run(base, worn, 0.07, 6, 0)[0]
+    assert layer[0, 6, :, 3].sum() == 0 and layer[0, 20:24, 10:14, 3].sum() == 16
+
+
+def test_split_row_skips_an_empty_picture_in_the_batch():
+    import torch
+    rows = torch.zeros(2, 48, 160, 4)
+    for x in (10, 50, 90, 130):
+        rows[0, 10:46, x:x + 20] = 1
+    with pack({}) as p:
+        out = p.nodes_sprite.SK_SplitRow().run(rows, 40)[0]
+    assert tuple(out.shape) == (4, 48, 40, 4)
+
+
+if __name__ == "__main__":
+    failed = 0
+    for name, fn in sorted(globals().items()):
+        if name.startswith("test_") and callable(fn):
+            try:
+                fn()
+                print("PASS", name)
+            except AssertionError as e:
+                failed += 1
+                print("FAIL", name, e)
+    sys.exit(1 if failed else 0)

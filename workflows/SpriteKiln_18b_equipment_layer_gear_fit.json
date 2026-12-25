@@ -704,14 +704,7 @@
    "order": 12,
    "mode": 0,
    "properties": {
-    "Node name for S&R": "LoraLoaderModelOnly",
-    "models": [
-     {
-      "name": "gear-fit-v1.safetensors",
-      "url": "",
-      "directory": "loras"
-     }
-    ]
+    "Node name for S&R": "LoraLoaderModelOnly"
    },
    "title": "Gear Fit LoRA",
    "inputs": [
@@ -1902,6 +1895,11 @@
      "widget": {
       "name": "hex_palette"
      }
+    },
+    {
+     "name": "style_palette",
+     "type": "STRING",
+     "link": null
     }
    ],
    "outputs": [

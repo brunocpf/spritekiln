@@ -129,6 +129,7 @@ class SK_SplitRow:
         rows = core.split_tensor(image)
         if sprite_width <= 0 or any(a is None for _, a in rows):
             return (image,)
+        rows = [r for r in rows if (r[1] > 0.5).any()] or rows      # an empty picture has no sprites to add
         cell = sprite_width
         while True:                       # every sprite of the batch needs the same cell
             out = [s for rgb, a in rows for s in core.split_row(rgb, a, cell)]
@@ -378,6 +379,96 @@ class SK_BatchToList:
         return ([images[i:i + 1] for i in range(images.shape[0])],)
 
 
+def _grid_place(w, h, columns, rows, width, height):
+    """Integer scale and top-left corner (art pixels) of a columns x rows block of w x h frames, centred on the canvas."""
+    k = min(width // (columns * w + 2), height // (rows * h + 2))
+    if k < 1:
+        raise ValueError("%d x %d frames of %dx%d px do not fit on a %dx%d canvas; use smaller frames"
+                         % (columns, rows, w, h, width, height))
+    return k, (width // k - columns * w) // 2, (height // k - rows * h) // 2
+
+
+class SK_FramesToGrid:
+    """Frames -> model canvases with columns x rows frames each, so an edit model changes them all in one go.
+    More frames than fit on one canvas give a list of canvases. Cut the result apart with SK_GridToFrames."""
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {"required": {
+            "frames": ("IMAGE",),
+            "columns": ("INT", {"default": 4, "min": 1, "max": 16}),
+            "rows": ("INT", {"default": 2, "min": 1, "max": 16}),
+            "width": ("INT", {"default": 1456, "min": 256, "max": 4096, "step": 8}),
+            "height": ("INT", {"default": 720, "min": 256, "max": 4096, "step": 8}),
+            "background": ("STRING", {"default": "#808080"}),
+        }}
+
+    RETURN_TYPES = ("IMAGE", "INT", "IMAGE")
+    RETURN_NAMES = ("canvas", "scale", "art_canvas")
+    OUTPUT_IS_LIST = (True, False, True)
+    FUNCTION = "run"
+    CATEGORY = CAT
+
+    def run(self, frames, columns, rows, width, height, background):
+        parts = core.split_tensor(frames)
+        h, w = parts[0][0].shape[:2]
+        k, x0, y0 = _grid_place(w, h, columns, rows, width, height)
+        color = core.parse_hex_palette(background)
+        if color is None:
+            raise ValueError("background needs a #rrggbb colour")
+        n, canvases, arts = columns * rows, [], []
+        for start in range(0, len(parts), n):
+            chunk = parts[start:start + n]
+            chunk += [chunk[-1]] * (n - len(chunk))     # an empty cell would invite the model to invent a character
+            rgb = np.empty((height // k, width // k, 3), np.uint8)
+            rgb[:] = color[0]
+            alpha = np.zeros(rgb.shape[:2], np.float32)
+            for i, (f, a) in enumerate(chunk):
+                r, c = divmod(i, columns)
+                cell = np.s_[y0 + r * h:y0 + (r + 1) * h, x0 + c * w:x0 + (c + 1) * w]
+                a = np.ones((h, w), np.float32) if a is None else a
+                rgb[cell] = (f * a[..., None] + rgb[cell] * (1 - a[..., None])).round().astype(np.uint8)
+                alpha[cell] = a
+            big = np.empty((height, width, 3), np.uint8)
+            big[:] = color[0]
+            up = np.repeat(np.repeat(rgb, k, 0), k, 1)
+            big[:up.shape[0], :up.shape[1]] = up
+            canvases.append(core.join_tensor([(big, None)]))
+            arts.append(core.join_tensor([(rgb, alpha)]))
+        return canvases, k, arts
+
+
+class SK_GridToFrames:
+    """Cut the canvases of SK_FramesToGrid (back at art-pixel size) into frames that line up with the originals."""
+
+    INPUT_IS_LIST = True
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {"required": {
+            "images": ("IMAGE",),
+            "frames": ("IMAGE", {"tooltip": "The frames that went into Frames to Grid."}),
+            "columns": ("INT", {"default": 4, "min": 1, "max": 16}),
+            "rows": ("INT", {"default": 2, "min": 1, "max": 16}),
+        }}
+
+    RETURN_TYPES = ("IMAGE",)
+    RETURN_NAMES = ("frames",)
+    FUNCTION = "run"
+    CATEGORY = CAT
+
+    def run(self, images, frames, columns, rows):
+        base, cols, rows, out = _flatten_images(frames), columns[0], rows[0], []
+        h, w = base[0][0].shape[:2]
+        for rgb, alpha in _flatten_images(images):
+            y0, x0 = (rgb.shape[0] - rows * h) // 2, (rgb.shape[1] - cols * w) // 2
+            for r in range(rows):
+                for c in range(cols):
+                    cell = np.s_[y0 + r * h:y0 + (r + 1) * h, x0 + c * w:x0 + (c + 1) * w]
+                    out.append((rgb[cell], None if alpha is None else alpha[cell]))
+        return (core.join_tensor(out[:len(base)]),)
+
+
 class SK_LayerExtract:
     """Equipment layer = pixels of `equipped` that differ from `base` (same grid, same pose).
     Result is a transparent overlay that the engine draws on top of the base animation."""
@@ -388,7 +479,8 @@ class SK_LayerExtract:
             "base": ("IMAGE",), "equipped": ("IMAGE",),
             "tolerance": ("FLOAT", {"default": 0.07, "min": 0.0, "max": 0.5, "step": 0.005,
                                     "tooltip": "OKLab distance under which a pixel counts as unchanged body."}),
-            "min_area": ("INT", {"default": 3, "min": 0, "max": 256, "tooltip": "Drop specks smaller than this."}),
+            "min_area": ("INT", {"default": 3, "min": 0, "max": 256, "tooltip": "Drop specks smaller than this, unless they are "
+                                                                                     "within 2 pixels of a bigger piece."}),
             "grow": ("INT", {"default": 0, "min": 0, "max": 4, "tooltip": "Also take N neighbouring changed-ish pixels."}),
         }}
 
@@ -408,15 +500,21 @@ class SK_LayerExtract:
             ba = np.ones(b_rgb.shape[:2], np.float32) if b_a is None else (b_a >= 0.5).astype(np.float32)
             ea = np.ones(e_rgb.shape[:2], np.float32) if e_a is None else (e_a >= 0.5).astype(np.float32)
             d = np.sqrt(((core.srgb_to_oklab(e_rgb) - core.srgb_to_oklab(b_rgb)) ** 2).sum(-1))
+            if tolerance:       # OKLab exaggerates differences near black: #000000 to #020101 is 0.073
+                d[np.maximum(e_rgb, b_rgb).max(-1) <= 12] = 0
             changed = (ea > 0) & ((ba == 0) | (d > tolerance))
             if grow:
                 near = ndimage.binary_dilation(changed, iterations=grow) & (ea > 0) & (d > tolerance * 0.5)
                 changed |= near
             if min_area:
-                lbl, n = ndimage.label(changed)
+                # diagonal neighbours count as connected, or a slanted blade falls apart into specks
+                full = np.ones((3, 3), bool)
+                lbl, n = ndimage.label(changed, full)
                 if n:
                     sizes = ndimage.sum(changed, lbl, range(1, n + 1))
-                    changed &= np.isin(lbl, np.where(sizes >= min_area)[0] + 1)
+                    big = np.isin(lbl, np.where(sizes >= min_area)[0] + 1)
+                    near = ndimage.binary_dilation(big, full, iterations=2)
+                    changed &= np.isin(lbl, np.unique(lbl[near & changed]))
             la = changed.astype(np.float32)
             layers.append((e_rgb, la))
             comp = np.where(changed[..., None], e_rgb, b_rgb)
@@ -504,6 +602,8 @@ NODES = {
     "SK_SavePixelArt": (SK_SavePixelArt, "Save Pixel Art (PNG/GIF/APNG/sheet)"),
     "SK_BatchToList": (SK_BatchToList, "Batch → Image List"),
     "SK_CropToContent": (SK_CropToContent, "Crop Frames to Content"),
+    "SK_FramesToGrid": (SK_FramesToGrid, "Frames → Model Canvas (several per picture)"),
+    "SK_GridToFrames": (SK_GridToFrames, "Model Canvas → Frames"),
     "SK_LayerExtract": (SK_LayerExtract, "Extract Equipment Layer"),
     "SK_LayerComposite": (SK_LayerComposite, "Composite Layers (paper doll)"),
 }
